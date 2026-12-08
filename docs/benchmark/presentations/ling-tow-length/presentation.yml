@@ -1,0 +1,20 @@
+project:
+  title: "Tow length and the ling survey index"
+  subtitle: "Answers to the reviewer questions on tow speed, tow duration and the distance filter"
+  authors:
+    - "Mikko Vihtakari"
+  organisation: "Institute of Marine Research"
+  ai_model: "Claude Opus 5.5"
+  meeting: "WKBMSYSPiCT5 data meeting"
+  date: "2026-12-09"
+  story: "Tow speed is stable and the swept-area offset accounts for most of the tow-length effect; what remains changes the ling index trend less than other data choices."
+
+data:
+  adapter: "project-script"
+  summary_file: null
+  inputs:
+    deck_inputs: "../R/deck_inputs.R"
+    model_deck_inputs: "../R/model_deck_inputs.R"
+
+render:
+  output_file: "ling-tow-length-wkbmsyspict5-2026-12-09.html"

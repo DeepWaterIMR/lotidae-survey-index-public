@@ -1,0 +1,385 @@
+---
+format:
+  revealjs:
+    theme:
+      - default
+      - assets/theme.scss
+    width: 1600
+    height: 900
+    center: false
+    slide-number: c/t
+    hash: true
+    menu: true
+    progress: true
+    controls: true
+    transition: fade
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+params:
+  config_file: "presentation.yml"
+  project_root: "."
+  install_missing_packages: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Every number and figure of this deck is computed from the compiled ling data
+# (data/output/ling/compiled-data.rds), the report caches of the sensitivity refits
+# (data/output/ling/report/sens-*.rds, through ../R/model_deck_inputs.R with the report stamp
+# check) and the sensitivity table of the rendered report (document 6). After a model or data
+# change: rerun the documents, copy the caches and HTMLs here, rerender this deck.
+index_species <- "ling"
+source("../R/deck_inputs.R")
+source("../R/model_deck_inputs.R")
+source("R/presentation_helpers.R")
+
+knitr::opts_chunk$set(dev = "png", dev.args = list(bg = "transparent"), dpi = 96, fig.retina = 1)
+dir.create("assets/generated", recursive = TRUE, showWarnings = FALSE)
+pcfg <- read_presentation_config(params$config_file, params$project_root)
+
+conclusion_background_file <- "assets/generated/conclusion-background.png"
+grDevices::png(conclusion_background_file, width = 2000, height = 540, bg = "transparent")
+graphics::par(mar = rep(0, 4))
+graphics::plot.new()
+graphics::plot.window(xlim = c(0, 1), ylim = c(0, 1), xaxs = "i", yaxs = "i")
+conclusion_x <- seq(0, 1, length.out = 200)
+graphics::polygon(c(conclusion_x, 1, 0), c(0.22 + 0.06 * sin(conclusion_x * 5 * pi), 0, 0), col = "#dcecef", border = NA)
+graphics::lines(conclusion_x, 0.22 + 0.06 * sin(conclusion_x * 5 * pi), col = "#449bcf", lwd = 6)
+grDevices::dev.off()
+
+base_size <- 22
+blue <- "#0072B2"
+orange <- "#D55E00"
+fmt_pct <- function(x) paste0(round(100 * x), " %")
+fmt_pct1 <- function(x) paste0(sprintf("%.1f", 100 * x), " %")
+
+# Compiled data: tow speed and duration ---------------------------------------------------
+dt <- load_compiled()$dt
+dt$cruiseseries <- order_cruise_series(dt$cruiseseries, dt$year)
+speed_limits <- unlist(cfg$TOW_SPEED_LIMITS %||% c(1.5, 6))
+spd <- dt$tow_speed[!is.na(dt$tow_speed)]
+speed_med <- sprintf("%.1f", stats::median(spd))
+speed_q <- sprintf("%.1f", stats::quantile(spd, c(0.05, 0.95)))
+n_flag <- sum(dt$speed_flag)
+dist_range <- range(dt$distance)
+r_dist_dur <- stats::cor(log(dt$distance), log(dt$duration_min), use = "complete.obs")
+
+# Coastal survey: share of short tows (<= 20 min; the standard tow is 30 min) by year
+short_max_min <- 20
+coastal <- dplyr::filter(dt, cruiseseries == "CoastalS", !is.na(duration_min))
+short_cs <- dplyr::summarise(coastal, short = mean(duration_min <= short_max_min), median = stats::median(duration_min),
+                             n = dplyr::n(), .by = "year") |>
+  dplyr::arrange(year)
+last_majority <- max(short_cs$year[short_cs$short > 0.5])
+short_after <- max(short_cs$short[short_cs$year > last_majority])
+median_after <- stats::median(coastal$duration_min[coastal$year > last_majority])
+
+# Sensitivity refits (report caches) ------------------------------------------------------
+sens_ds <- rep_cache("sens-distance-smooth")
+sens_md <- rep_cache("sens-min-distance-0.5")
+chg_ds <- sensitivity_change(sens_ds)
+chg_md <- sensitivity_change(sens_md)
+tow_range <- sort(round(100 * c(chg_ds$trend_change, chg_md$trend_change)))
+sm_enc <- dplyr::filter(sens_ds$smooth, component == "encounter")
+sm_pos <- dplyr::filter(sens_ds$smooth, component == "positive")
+eff <- sens_ds$effect
+eff_at <- function(d, col = "rel") eff[[col]][which.min(abs(eff$distance - d))]
+dist_med <- stats::median(rep_ctx$dt$distance)
+
+# All sensitivity refits of the report (document 6 table), the tow-length tests highlighted
+tow_tests <- c(sens_ds$label, sens_md$label)
+sens_tab <- doc_table("report", "tbl-report-sens") |>
+  dplyr::transmute(change = Change, trend = num(`Trend change`) / 100, sanity = Sanity) |>
+  dplyr::mutate(tow = change %in% tow_tests)
+if (!all(tow_tests %in% sens_tab$change)) stop("The report table lacks the tow-length refits; rerender the report.")
+other_max <- max(sens_tab$trend[!sens_tab$tow])
+other_range <- range(sens_tab$trend[!sens_tab$tow])
+
+# Tusk, for the conclusion: the same two refits
+tusk_change <- function(v) {
+  x <- readRDS(file.path(deck_root, "data", "output", "tusk", "report", paste0("sens-", v, ".rds")))
+  sensitivity_change(x)$trend_change
+}
+tusk_ds <- tusk_change("distance-smooth")
+tusk_md <- tusk_change("min-distance-0.5")
+
+# Figures ------------------------------------------------------------------------------------
+fig_speed <- ggplot2::ggplot(dplyr::filter(dt, !is.na(tow_speed)), ggplot2::aes(tow_speed)) +
+  ggplot2::geom_histogram(binwidth = 0.1, boundary = 0, fill = blue, colour = NA) +
+  ggplot2::geom_vline(xintercept = speed_limits, linetype = 2, colour = "grey40") +
+  ggplot2::facet_wrap(~geartype, scales = "free_y", ncol = 1) +
+  ggplot2::labs(x = "Tow speed (knots)", y = "Hauls") +
+  deck_theme(base_size)
+fig_speed <- save_fig(fig_speed, "tow-speed", 8.5, 7.4)
+
+dur_top <- ggplot2::ggplot(coastal, ggplot2::aes(year, duration_min)) +
+  ggplot2::geom_jitter(colour = "grey60", size = 0.6, alpha = 0.4, width = 0.3, height = 0) +
+  ggplot2::geom_line(data = short_cs, ggplot2::aes(year, median), colour = blue, linewidth = 1) +
+  ggplot2::geom_point(data = short_cs, ggplot2::aes(year, median), colour = blue, size = 2) +
+  ggplot2::scale_y_continuous(breaks = seq(0, 60, 15)) +
+  ggplot2::coord_cartesian(ylim = c(0, 65)) +
+  ggplot2::labs(x = NULL, y = "Duration (min)") +
+  deck_theme(base_size)
+dur_bottom <- ggplot2::ggplot(short_cs, ggplot2::aes(year, short)) +
+  ggplot2::geom_col(fill = orange, width = 0.8) +
+  ggplot2::geom_hline(yintercept = 0.5, linetype = 2, colour = "grey40") +
+  ggplot2::scale_y_continuous(labels = scales::percent, breaks = c(0, 0.5, 1), limits = c(0, 1)) +
+  ggplot2::labs(x = "Year", y = paste0("\u2264 ", short_max_min, " min")) +
+  deck_theme(base_size)
+fig_duration <- save_fig(cowplot::plot_grid(dur_top, dur_bottom, ncol = 1, align = "v", rel_heights = c(2, 1)),
+                         "coastal-duration", 14.5, 6.6)
+
+eff_long <- dplyr::bind_rows(
+  dplyr::transmute(eff, distance, panel = "Combined", rel, lwr, upr),
+  dplyr::transmute(eff, distance, panel = "Encounter", rel = rel1, lwr = lwr1, upr = upr1),
+  dplyr::transmute(eff, distance, panel = "Positive catch", rel = rel2, lwr = lwr2, upr = upr2)) |>
+  dplyr::mutate(panel = factor(panel, c("Combined", "Encounter", "Positive catch")))
+rug_dt <- dplyr::filter(rep_ctx$dt, value > 0, distance >= min(eff$distance), distance <= max(eff$distance))
+fig_effect <- ggplot2::ggplot(eff_long, ggplot2::aes(distance, rel)) +
+  ggplot2::geom_hline(yintercept = 1, colour = "grey50") +
+  ggplot2::geom_ribbon(ggplot2::aes(ymin = lwr, ymax = upr), fill = blue, alpha = 0.2) +
+  ggplot2::geom_line(colour = blue, linewidth = 1.1) +
+  ggplot2::geom_rug(data = rug_dt, ggplot2::aes(x = distance), inherit.aes = FALSE, sides = "b",
+                    alpha = 0.15, length = ggplot2::unit(0.03, "npc")) +
+  ggplot2::facet_wrap(~panel, nrow = 1) +
+  ggplot2::scale_y_log10(breaks = c(0.25, 0.5, 1, 2, 4, 8), labels = c("0.25", "0.5", "1", "2", "4", "8")) +
+  ggplot2::labs(x = "Tow distance (nmi)", y = "Density relative to a median tow") +
+  deck_theme(base_size) +
+  ggplot2::theme(panel.spacing = ggplot2::unit(1.5, "lines"))
+fig_effect <- save_fig(fig_effect, "distance-effect", 14.5, 6.4)
+
+fig_refits <- plot_sensitivity_refits(list(sens_ds, sens_md), ncol = 2, base_size = base_size) +
+  deck_theme(base_size) +
+  ggplot2::scale_x_continuous(breaks = seq(1990, 2030, 10)) +
+  ggplot2::theme(legend.position = "bottom")
+fig_refits <- save_fig(fig_refits, "tow-refits", 14.5, 6)
+
+fig_trend <- ggplot2::ggplot(sens_tab, ggplot2::aes(trend, stats::reorder(change, trend), fill = tow)) +
+  ggplot2::geom_col(width = 0.7) +
+  ggplot2::scale_fill_manual(values = c("TRUE" = orange, "FALSE" = "grey60"), guide = "none") +
+  ggplot2::scale_x_continuous(labels = scales::percent, expand = ggplot2::expansion(mult = c(0, 0.05))) +
+  ggplot2::labs(x = "Change of the index trend", y = NULL) +
+  deck_theme(base_size)
+fig_trend <- save_fig(fig_trend, "trend-change", 14.5, 6)
+```
+
+## {#title-slide .title-slide}
+
+::: {.title-art}
+![](`r fig_duration`){fig-alt="Tow duration in the coastal survey by year and the share of short tows."}
+:::
+
+::: {.title-kicker}
+`r pcfg$project$meeting`
+:::
+
+::: {.title-heading}
+`r pcfg$project$title`
+:::
+
+::: {.title-subtitle}
+`r pcfg$project$subtitle`
+:::
+
+::: {.title-footer style="margin-top: 1.6rem;"}
+::: {.title-logo-wrap}
+<img src="assets/HI_logo_farger_engelsk.png" class="title-logo" alt="Institute of Marine Research logo" />
+:::
+
+::: {.title-meta}
+`r paste(pcfg$project$authors, collapse = ", ")`
+`r pcfg$project$organisation`
+`r pcfg$project$date`
+:::
+:::
+
+::: {.notes}
+**0:20.** Answers to the four reviewer questions on tow length from the data meeting. The analyses are in the data document (tow distance, duration and speed) and the sensitivity section of the model report.
+:::
+
+## The questions ask whether tow length could bias the index trend {#questions .conclusion-cards}
+
+:::: {.conclusion-cards-grid}
+::: {.conclusion-card}
+::: {.card-title}
+Tow speed
+:::
+
+How fast were the tows, and does it vary?
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Coastal tow duration
+:::
+
+How has the coastal-survey tow duration changed over time?
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Effect of duration
+:::
+
+How can the influence of tow duration on the index be tested?
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Distance filter
+:::
+
+What happens with a 0.5 instead of a `r dist_range[1]` nmi minimum?
+:::
+::::
+
+::: {.notes}
+**0:40.** The common concern: if the catch does not grow in proportion to tow length (herding, saturation of the trawl), the swept-area density depends on the tow length, and a changing share of short tows could then create a trend in the index that is not in the stock. The data use tows of `r dist_range[1]`–`r dist_range[2]` nmi.
+:::
+
+## Tow speed is stable at about `r speed_med` knots, so distance follows duration {#tow-speed .text-figure}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- Median `r speed_med` knots
+- 90 % of hauls at `r speed_q[1]`–`r speed_q[2]` knots
+- `r n_fmt(n_flag)` hauls outside `r speed_limits[1]`–`r speed_limits[2]` knots: duration set to missing, distance kept
+:::
+
+::: {.figure-panel}
+![](`r fig_speed`){height="720px" fig-alt="Histograms of tow speed by gear type with the plausible-range limits."}
+:::
+::::
+
+::: {.notes}
+**1:00.** Tow speed is the towed distance divided by the tow duration. It varies little within and between the gear types, so a short tow is a short distance, and the duration adds no information beyond the distance. Dashed lines: the plausible range used in the survey selection; for the `r n_fmt(n_flag)` hauls outside it either the distance or the duration is wrong, and since the swept area uses the distance, the distance is kept and the duration is set to missing. Log distance and log duration correlate at r = `r sprintf("%.2f", r_dist_dur)`.
+:::
+
+## Most coastal tows were short until `r last_majority`; median `r round(median_after)` min since {#coastal-duration .full-figure}
+
+![](`r fig_duration`){width="100%" fig-alt="Coastal-survey tow duration by year with the annual median, and the share of tows of 20 minutes or less."}
+
+::: {.notes}
+**1:30.** Top: tow duration of the retained coastal-survey hauls (grey, jittered) and the annual median (blue). Bottom: share of tows of `r short_max_min` minutes or less; the standard tow is 30 minutes. Since `r last_majority + 1` the share has been at most `r fmt_pct(short_after)`. The share ranged from `r fmt_pct(min(short_cs$short))` (`r short_cs$year[which.min(short_cs$short)]`) to `r fmt_pct(max(short_cs$short))` (`r short_cs$year[which.max(short_cs$short)]`). The other surveys also changed: the winter survey shortened its standard tow from 30 to 15 minutes in 2011, and the ecosystem survey has used 15-minute tows since 2005. So the share of short tows changes over time in more than one survey, which is why the effect of tow length on the index has to be tested.
+:::
+
+## Tow length was tested on top of the swept-area offset {#test-design .process-flow}
+
+:::: {.process-flow-grid}
+::: {.flow-step}
+::: {.card-title}
+Offset
+:::
+
+Catch with log swept area from tow distance: catch ∝ distance
+:::
+
+::: {.flow-step}
+::: {.card-title}
+Test 1
+:::
+
+Add a smooth of tow distance: what is left after the offset
+:::
+
+::: {.flow-step}
+::: {.card-title}
+Test 2
+:::
+
+Remove tows shorter than 0.5 nmi and refit
+:::
+
+::::
+
+::: {.takeaway}
+Compare each refit's index trend with the final model · distance, not duration (log r = `r sprintf("%.2f", r_dist_dur)`)
+:::
+
+::: {.notes}
+**1:00.** The final model assumes, through the offset, that the catch grows in proportion to the towed distance. Test 1 adds a penalised smooth of tow distance (mgcv basis) to both model components, so any departure from proportionality is estimated, with a linear and a wiggly part; the index is then predicted at the median tow distance (`r sprintf("%.1f", dist_med)` nmi). Test 2 is the reviewers' filter: tows of `r dist_range[1]`–0.5 nmi are removed. Duration is not used because the swept area comes from the distance, the duration is missing for the speed-flagged hauls, and the two carry the same information. Both refits use the final model otherwise and are compared by the trend change: the geometric mean absolute deviation of the yearly log ratio from its mean. Only the trend matters, because SPiCT estimates the catchability.
+:::
+
+## `r if (sm_enc$conf.high < 0) "Long tows encounter ling less often than the offset assumes" else "The offset accounts for tow length in the encounter of ling"` {#distance-effect .full-figure}
+
+![](`r fig_effect`){width="100%" fig-alt="Effect of tow distance on predicted ling density relative to a median tow, for the combined density, the encounter and the positive catch, with 95 percent confidence intervals."}
+
+::: {.takeaway}
+AIC `r sprintf("%.1f", sens_ds$delta_aic)` with the smooth · a flat line at 1 = catch proportional to tow length
+:::
+
+::: {.notes}
+**1:30.** Density predicted by the refit with the distance smooth, relative to a tow of median length (`r sprintf("%.1f", dist_med)` nmi), on a log scale; bands: 95 % confidence intervals of the distance effect alone (draws from the joint precision); ticks: tows with ling. Encounter: linear part `r sprintf("%.2f", sm_enc$estimate)` (95 % CI `r sprintf("%.2f", sm_enc$conf.low)` to `r sprintf("%.2f", sm_enc$conf.high)`; on the scaled basis of the smooth, so its sign and CI matter, not its size), wiggly SD `r sprintf("%.2f", sm_enc$smooth_sd)`: long tows encounter ling less often than proportional scaling predicts. Positive catch: wiggly SD `r sprintf("%.2f", sm_pos$smooth_sd)`, flat over most tows and rising only where tows are few. Combined: `r sprintf("%.2f", eff$rel[1])` at `r sprintf("%.1f", eff$distance[1])` nmi and `r sprintf("%.2f", eff_at(2.5))` at 2.5 nmi. The AIC prefers the smooth, so some tow-length effect remains after the offset; the next slide shows what it does to the index.
+:::
+
+## The tow-length tests change the index trend by `r if (max(tow_range) < 5) "only " else ""``r paste(unique(tow_range), collapse = "\u2013")` % {#trend .figure-tabs}
+
+::: {.panel-tabset}
+### Refitted indices
+
+![](`r fig_refits`){height="600px" fig-alt="Ling index from the two tow-length refits against the index from the final model, each divided by its mean."}
+
+### Trend change of all refits
+
+![](`r fig_trend`){height="600px" fig-alt="Trend change of the ling index for all sensitivity refits, the two tow-length tests highlighted."}
+:::
+
+::: {.takeaway}
+Smooth of distance: `r fmt_pct1(chg_ds$trend_change)` · ≥ 0.5 nmi: `r fmt_pct1(chg_md$trend_change)` (`r n_fmt(sens_md$removed)` hauls removed, `r n_fmt(sens_md$removed_positive)` with ling)
+:::
+
+::: {.notes}
+**1:30.** Refitted indices (orange) against the final-model index (black), each divided by its mean; bands: 95 % confidence intervals, which overlap in all years. The smooth of distance changes the trend by `r fmt_pct1(chg_ds$trend_change)`, most in `r chg_ds$year_max`; the years around the winter survey's move to 15-minute tows in 2011 are slightly lower. The 0.5 nmi limit removes `r n_fmt(sens_md$removed)` hauls, only `r n_fmt(sens_md$removed_positive)` of them with ling, and changes the trend by `r fmt_pct1(chg_md$trend_change)`, most in `r chg_md$year_max`. The other sensitivity refits of the report change the trend by `r fmt_pct1(other_range[1])`–`r fmt_pct1(other_range[2])`. A trend change below about 5 % is small against the standard error of the annual index.
+:::
+
+## The `r dist_range[1]` nmi limit stays; s(distance) enters the model selection {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
+
+:::: {.conclusion-cards-grid}
+::: {.conclusion-card}
+::: {.card-title}
+Tows
+:::
+
+Speed `r speed_q[1]`–`r speed_q[2]` knots; short coastal tows mostly until `r last_majority`
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Tow length
+:::
+
+A small effect remains after the offset; trend change `r fmt_pct1(chg_ds$trend_change)`
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+0.5 nmi limit
+:::
+
+Trend change `r fmt_pct1(chg_md$trend_change)`; `r dist_range[1]` nmi kept
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Next
+:::
+
+s(distance) is a candidate in the selection rerun; tusk trend changes `r fmt_pct1(tusk_ds)` and `r fmt_pct1(tusk_md)`
+:::
+::::
+
+::: {.small-note}
+Documents: `r doc_link("data")` · `r doc_link("report")`
+:::
+
+::: {.credit-note}
+The slides were made with [Quarto](https://quarto.org/) using [wise-presentations](https://deepwaterimr.github.io/wise-presentations/) and `r pcfg$project$ai_model`.
+:::
+
+::: {.notes}
+**1:00.** Tow speed is stable, so tow distance and duration carry the same information, and the swept-area offset already scales the catch by the distance. A small departure from proportionality remains (long tows encounter ling less often than expected), but neither the distance smooth nor the 0.5 nmi limit changes the trend of the index more than the other data choices tested, so the `r dist_range[1]` nmi limit is kept, which also keeps `r n_fmt(sens_md$removed)` hauls. To keep the selection consistent, the fixed-effect stage of the model selection now starts from a full model that includes the distance smooth (with a linear log-distance alternative); the selection is being rerun and will pick the smooth or drop it by cross-validation. For tusk the same tests change the trend by `r fmt_pct1(tusk_ds)` (distance smooth) and `r fmt_pct1(tusk_md)` (0.5 nmi limit; refits converge but do not pass all sanity checks, as most tusk sensitivity refits).
+:::
