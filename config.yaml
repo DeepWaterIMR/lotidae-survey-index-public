@@ -30,7 +30,7 @@ SPECIES_SETTINGS:
     FINAL_MODEL:                      # specification selected in ling-5-validate.qmd (Eucleia run 2026-11-25, written by R/validation/sync_final_model.R); used by <sp>-6-report.qmd
       EFFORT: "offset"                # family stage: density or catch + offset
       MESH_CUTOFF_KM: 20              # stage 1; stages 2-5 ran at 20 km
-      TERMS: ["s(depth)"]             # gear type dropped (stage 4)
+      TERMS: ["fsurvey", "s(distance)", "s(depth)"]  # full model minus s(month) (fixed stage, kNNDM 100 km blocks, 2026-12-08)
       FAMILY: "delta_gamma_poisson_link"  # best ELPD among the equally complex delta families (stage 5; rule of 2026-11-26)
       SPATIAL: "on"
       SPATIOTEMPORAL: "iid"           # IID in both components (rule of 2026-11-27; the selection's parsimony pick was the positive component only, -3.5 +/- 5.4 ELPD from the base)
