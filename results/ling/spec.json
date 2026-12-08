@@ -1,0 +1,30 @@
+{
+  "species": "ling",
+  "specification": {
+    "final": {
+      "EFFORT": "offset",
+      "MESH_CUTOFF_KM": 20,
+      "TERMS": "s(depth)",
+      "FAMILY": "delta_gamma_poisson_link",
+      "SPATIAL": "on",
+      "SPATIOTEMPORAL": "iid",
+      "ANISOTROPY": false
+    },
+    "effort": "offset",
+    "grid_km": 20,
+    "max_depth": 1500,
+    "reference": [
+      10,
+      "CoastalS",
+      {},
+      "Campelen Rs"
+    ],
+    "smoothed": [
+      "off",
+      "rw"
+    ],
+    "fishable_year": true,
+    "hauls": "86f600abcd7e57164d5a242d80777bc6",
+    "values": "f8029cc89ab9f994b2c0dad2550f488d"
+  }
+}

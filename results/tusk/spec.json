@@ -1,0 +1,30 @@
+{
+  "species": "tusk",
+  "specification": {
+    "final": {
+      "EFFORT": "offset",
+      "MESH_CUTOFF_KM": 20,
+      "TERMS": ["fgear", "fmonth", "s(depth)"],
+      "FAMILY": "delta_gamma_poisson_link",
+      "SPATIAL": "on",
+      "SPATIOTEMPORAL": "iid",
+      "ANISOTROPY": true
+    },
+    "effort": "offset",
+    "grid_km": 10,
+    "max_depth": 1500,
+    "reference": [
+      10,
+      "CoastalS",
+      {},
+      "Campelen Rs"
+    ],
+    "smoothed": [
+      "off",
+      "ar1"
+    ],
+    "fishable_year": {},
+    "hauls": "8d29e2ccf5684f28481fd78c3c5ab8b0",
+    "values": "cce008f78c59ee59efb9be99477a2185"
+  }
+}

@@ -70,3 +70,7 @@ R/hpc/slurm/site.sh
 # --- Public data snapshot (tracked; overrides the data and extension rules above) ---
 !data/snapshot/
 !data/snapshot/**
+
+# --- Exported results (tracked; written by R/export_results.R) ---
+!results/
+!results/**

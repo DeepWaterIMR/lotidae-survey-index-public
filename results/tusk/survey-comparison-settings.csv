@@ -1,0 +1,4 @@
+survey,series,n_hauls,n_years,first_year,last_year,formula,family,spatiotemporal,extra_time,mesh_cutoff,mesh_vertices,min_depth,max_depth,grid_cells,shared_cells
+CoastalS,CoastalS,4827,31,1995,2025,value ~ 0 + fyear + s(depth),binomial/Gamma,iid,,20,352,,,2496,2496
+WinterS,WinterS,6919,31,1995,2025,value ~ 0 + fyear + s(depth),binomial/Gamma,off,,20,637,,,4466,4466
+EcoS,EcoS,2733,23,2003,2025,value ~ 0 + fyear + s(depth),tweedie,off,,20,485,,,4277,4277

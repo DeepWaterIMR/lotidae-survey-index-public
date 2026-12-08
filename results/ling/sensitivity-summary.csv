@@ -1,0 +1,9 @@
+variant,label,product,removed_hauls,sanity_ok,delta_aic
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),918,TRUE,
+distance-smooth,Smooth of tow distance,Total biomass (IID),0,TRUE,-31.730974
+fishable-threshold,Fishable threshold 73 cm,Fishable biomass (IID),0,FALSE,
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),0,TRUE,
+major-series,Major series only,Total biomass (IID),2969,TRUE,
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),414,TRUE,
+offset,Density response (as in the model selection),Total biomass (IID),0,TRUE,
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),0,TRUE,0.61142507

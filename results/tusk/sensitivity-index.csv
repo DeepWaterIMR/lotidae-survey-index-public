@@ -1,0 +1,249 @@
+variant,label,product,year,est,lwr,upr,log_est,se,cv
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),1995,3915149.6,2674120.1,5732127.3,15.180364,0.19451029,0.19636467
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),1996,5223693.4,3655359.8,7464921.4,15.468715,0.1821514,0.18367281
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),1997,4581831.9,3175634.5,6610705.2,15.337609,0.18703989,0.18868772
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),1998,4253959.4,2953046.6,6127966.6,15.263361,0.18623444,0.18786097
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),1999,5382514.9,3664012.7,7907032.4,15.498666,0.19622647,0.19813063
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2000,6308042.6,4448510.9,8944881.2,15.657336,0.17819512,0.1796191
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2001,5267152.8,3683871.3,7530909,15.477001,0.18241447,0.1839425
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2002,2645424.4,1850583.8,3781655.5,14.788342,0.18231476,0.18384028
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2003,6012775.5,4240131.6,8526497.1,15.609397,0.17821356,0.17963799
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2004,5884781.8,4148116.8,8348525,15.58788,0.17842941,0.17985904
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2005,3873483.5,2638187.3,5687190.7,15.169665,0.19595369,0.19784987
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2006,9022568.9,6428228.5,12663948,16.01524,0.17297772,0.17427975
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2007,6064821.9,4295158.5,8563610.7,15.618016,0.17603218,0.17740472
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2008,8675080.4,6098032.2,12341198,15.975965,0.17984436,0.18130843
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2009,10193523,7570486,13725396,16.137263,0.15178609,0.15266455
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2010,6646911.1,4733756.9,9333269.2,15.709663,0.17318333,0.17449003
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2011,7151410.5,4906830.2,10422752,15.78282,0.19218795,0.19397636
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2012,10872075,7784547.8,15184184,16.201708,0.17044029,0.17168563
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2013,10113080,7128113.5,14348030,16.12934,0.178464,0.17989447
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2014,10677144,7939391.4,14358961,16.183616,0.15116032,0.15202792
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2015,12047155,8909031.5,16290654,16.304339,0.15396356,0.1548805
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2016,15701264,11879428,20752657,16.569252,0.14231539000000001,0.14303905
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2017,12432734,9399482.1,16444828,16.335843,0.14269559,0.14342507
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2018,16847633,13082476,21696409,16.639721,0.12905164,0.12959082
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2019,12992064,9969216.3,16931495,16.379849,0.13512327,0.13574241
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2020,16334990,12624098,21136712,16.60882,0.13148301,0.13205332
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2021,14114615,10861325,18342361,16.462721,0.13367718,0.1342766
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2022,16704904,12888820,21650844,16.631213,0.13231983,0.13290113
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2023,15209900,11611761,19922994,16.537457,0.13772091,0.13837654
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2024,20161910,15229997,26690919,16.819306,0.14312927,0.14386544
+coastal-sq2,Without CoastalS sample-quality 2,Total biomass (IID),2025,20688769,15633668,27378423,16.845102,0.14294354,0.14367685
+distance-smooth,Smooth of tow distance,Total biomass (IID),1995,4087500,2981282.3,5604184.6,15.223444,0.16101318,0.16206241
+distance-smooth,Smooth of tow distance,Total biomass (IID),1996,6042182.5,4451276.9,8201684.5,15.614276,0.15590811,0.15686035
+distance-smooth,Smooth of tow distance,Total biomass (IID),1997,5854631.5,4325334.8,7924637.5,15.582744,0.15446382,0.15538975
+distance-smooth,Smooth of tow distance,Total biomass (IID),1998,8264310.8,6081547.3,11230503,15.927457,0.15647593,0.15743865
+distance-smooth,Smooth of tow distance,Total biomass (IID),1999,5080982.8,3703134.6,6971495.4,15.441015,0.1613933,0.16245001
+distance-smooth,Smooth of tow distance,Total biomass (IID),2000,7650157.4,5586299.2,10476508,15.850237,0.1604158,0.16145336
+distance-smooth,Smooth of tow distance,Total biomass (IID),2001,6512491.1,4738365.7,8950879.4,15.689233,0.16226306,0.16333701
+distance-smooth,Smooth of tow distance,Total biomass (IID),2002,3457316.3,2549011.4,4689283.2,15.056003,0.15550647,0.15645135
+distance-smooth,Smooth of tow distance,Total biomass (IID),2003,6361315.3,4581065.7,8833388.2,15.665746,0.16750486,0.16868672
+distance-smooth,Smooth of tow distance,Total biomass (IID),2004,6453173.1,4664328.1,8928068.9,15.680083,0.16562966,0.16677211
+distance-smooth,Smooth of tow distance,Total biomass (IID),2005,4610639.7,3244136.6,6552744.4,15.343877,0.17934888,0.18080083
+distance-smooth,Smooth of tow distance,Total biomass (IID),2006,9674229.8,7119812.8,13145110,16.084976,0.15642338,0.15738513
+distance-smooth,Smooth of tow distance,Total biomass (IID),2007,6761924.5,4990404.8,9162307.4,15.726818,0.15499801,0.15593362
+distance-smooth,Smooth of tow distance,Total biomass (IID),2008,9970751.1,7276405.5,13662773,16.115166,0.1607269,0.16177053
+distance-smooth,Smooth of tow distance,Total biomass (IID),2009,10319871,7826831.9,13607006,16.149582,0.1410809,0.14178583
+distance-smooth,Smooth of tow distance,Total biomass (IID),2010,7123110.1,5275889.2,9617089.4,15.778855,0.15316466,0.15406735
+distance-smooth,Smooth of tow distance,Total biomass (IID),2011,7998518.7,5723000.9,11178803,15.894767,0.17080062,0.17205391
+distance-smooth,Smooth of tow distance,Total biomass (IID),2012,11105613,8198224,15044068,16.222961,0.15486668,0.15579991
+distance-smooth,Smooth of tow distance,Total biomass (IID),2013,10263086,7427370.9,14181457,16.144064,0.16499367,0.16612296
+distance-smooth,Smooth of tow distance,Total biomass (IID),2014,10631283,8082065.1,13984568,16.179311,0.1398768,0.14056379
+distance-smooth,Smooth of tow distance,Total biomass (IID),2015,12341775,9326241.6,16332347,16.3285,0.14294026,0.14367351
+distance-smooth,Smooth of tow distance,Total biomass (IID),2016,16042354,12350563,20837684,16.590743,0.13343648,0.13403266
+distance-smooth,Smooth of tow distance,Total biomass (IID),2017,13326962,10233417,17355681,16.4053,0.13476302,0.1353772
+distance-smooth,Smooth of tow distance,Total biomass (IID),2018,17504318,13787658,22222857,16.677958,0.12177456,0.12222741
+distance-smooth,Smooth of tow distance,Total biomass (IID),2019,13844492,10855072,17657179,16.443398,0.12411197,0.12459145
+distance-smooth,Smooth of tow distance,Total biomass (IID),2020,17868477,14075965,22682813,16.698549,0.12172131,0.12217357
+distance-smooth,Smooth of tow distance,Total biomass (IID),2021,15128313,11863995,19290792,16.532079,0.12401239,0.12449072
+distance-smooth,Smooth of tow distance,Total biomass (IID),2022,17146612,13395663,21947873,16.657311,0.12595619,0.12645742
+distance-smooth,Smooth of tow distance,Total biomass (IID),2023,15981246,12436869,20535733,16.586926,0.1279363,0.1284616
+distance-smooth,Smooth of tow distance,Total biomass (IID),2024,21180865,16314723,27498416,16.868609,0.13318114,0.13377389
+distance-smooth,Smooth of tow distance,Total biomass (IID),2025,22080874,17016825,28651937,16.910222,0.13291531,0.13350452
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),1995,3005498.2,2207941.7,4091149.3,14.915954,0.15734095,0.15831979
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),1996,4432426.3,3225717.6,6090552.7,15.304458,0.1621416,0.16321313
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),1997,4598623.7,3401855.8,6216412.9,15.341268,0.15379668,0.15471063
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),1998,4892637,3564847.7,6714984.6,15.403242,0.16153873,0.16259831
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),1999,3418847.5,2444196.4,4782151.9,15.044814,0.17122106,0.17248367
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2000,5425957.6,4016287,7330406.5,15.506705,0.15349086,0.15439936
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2001,5568980.7,4006180.9,7741424.1,15.532723,0.16805086,0.16924435
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2002,2441591,1776077.2,3356479.5,14.70816,0.16237174,0.16344786
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2003,4902128,3469613,6926091.9,15.40518,0.1763432,0.17772306
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2004,4533362.8,3230469.2,6361731.6,15.326975,0.172879,0.17417879
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2005,3132792,2115857.3,4638491.2,14.957435,0.20024069,0.20226479
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2006,6996375.5,5113024.2,9573447.9,15.760903,0.16000355,0.1610331
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2007,4776743.7,3541035.2,6443675.2,15.37927,0.15272728,0.15362224
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2008,8253477.1,6046362.1,11266259,15.926145,0.15876709,0.15977288
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2009,8190872.8,6328665.1,10601035,15.918531,0.13159994,0.13217178
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2010,5983218.5,4408942,8119613.2,15.604469,0.15578035,0.15673025
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2011,7832955.6,5550969.5,11053059,15.87385,0.17570084,0.17706561
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2012,10815906,8112891.7,14419498,16.196528,0.14671876,0.1475119
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2013,8929164.6,6417938.7,12422989,16.004833,0.16848568,0.1696885
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2014,10345284,7945940.6,13469129,16.152041,0.1346298,0.13524216
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2015,11516300,8714634.8,15218671,16.259274,0.14222691,0.14294921
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2016,14482539,11136974,18833116,16.488454,0.13401935,0.1346234
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2017,10248043,7844639.5,13387790,16.142597,0.13635778,0.13699409
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2018,12930004,10312519,16211850,16.375061,0.11540616,0.11579149
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2019,10742836,8357015.5,13809777,16.18975,0.12813385,0.12866159
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2020,11962609,9468495,15113703,16.297296,0.11929603,0.11972174
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2021,11135669,8756351.7,14161506,16.225664,0.12264207,0.12310468
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2022,12628891,9991567.3,15962349,16.351498,0.11951528,0.11994334
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2023,11999839,9416571.7,15291780,16.300404,0.12368706,0.12416162
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2024,16059509,12586096,20491489,16.591812,0.12434334,0.12482551
+fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),2025,15889581,12373078,20405495,16.581174,0.1276251,0.12814657
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),1995,3849309.6,2808118.5,5276552.6,15.163404,0.16091068,0.16195791
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),1996,5521766.8,4057241.1,7514936.4,15.524208,0.15724507,0.15822211
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),1997,5579586.1,4103428.4,7586773.4,15.534625,0.15678441,0.15775285
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),1998,7413973.6,5398241.6,10182391,15.818877,0.1618873,0.16295378
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),1999,4873664.3,3533471.4,6722172.4,15.399357,0.16406694,0.16517725
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2000,7357947.3,5316384.2,10183498,15.811292,0.16581303,0.1669593
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2001,6372222.3,4600609.2,8826052.1,15.667459,0.1662069,0.16736139
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2002,3250008.4,2388831.8,4421640.1,14.994168,0.1570708,0.15804458
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2003,6017199.1,4306780.9,8406901.9,15.610132,0.17063127,0.17188082
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2004,6255112.1,4457365.6,8777926.4,15.64891,0.17288131,0.17418116
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2005,4376577,3045992.2,6288403,15.291777,0.18492188,0.1865141
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2006,9586720.4,6997709.4,13133613,16.075889,0.16061314,0.16165455
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2007,6418063.1,4709035,8747340.7,15.674627,0.15797911,0.15896994
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2008,9791318,7097217.3,13508098,16.097007,0.16418327,0.16529594
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2009,9330414.6,7066521.8,12319588,16.04879,0.14179396,0.14250967
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2010,6871796,5065932.1,9321400.1,15.742936,0.15555763,0.15650344
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2011,8195675.8,5825234.3,11530713,15.919117,0.17419068,0.17552041
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2012,11381747,8355656.1,15503770,16.247521,0.15769282,0.15867826
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2013,10572213,7600198.5,14706416,16.17374,0.16839837,0.16959931
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2014,10587967,8020428.5,13977438,16.175229,0.1416997,0.14241397
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2015,12410740,9325560.5,16516591,16.334073,0.14582062,0.14659923
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2016,16325291,12525601,21277632,16.608226,0.1351764,0.13579627
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2017,12945442,9852815.4,17008791,16.376254,0.1392814,0.13995963
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2018,16869879,13284679,21422633,16.64104,0.12189932,0.12235357
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2019,13814478,10734285,17778528,16.441228,0.12871374,0.12924869
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2020,16852963,13199280,21518021,16.640037,0.12467793,0.12516402
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2021,14689830,11413703,18906320,16.502666,0.12874769,0.12928306
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2022,16547581,12814693,21367851,16.62175,0.13043483,0.13099158
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2023,15277793,11806948,19768950,16.541911,0.13148823,0.13205861
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2024,20595593,15717161,26988237,16.840588,0.13792293,0.13858146
+gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),2025,21528608,16445078,28183567,16.884893,0.13742927,0.13808073
+major-series,Major series only,Total biomass (IID),1995,3925878.7,,,15.183101,,
+major-series,Major series only,Total biomass (IID),1996,10008301,,,16.118925,,
+major-series,Major series only,Total biomass (IID),1997,8614049.6,,,15.968905,,
+major-series,Major series only,Total biomass (IID),1998,13550483,,,16.421933,,
+major-series,Major series only,Total biomass (IID),1999,7466000.3,,,15.82587,,
+major-series,Major series only,Total biomass (IID),2000,8690139.8,,,15.9777,,
+major-series,Major series only,Total biomass (IID),2001,9423127,,,16.058678,,
+major-series,Major series only,Total biomass (IID),2002,5058621.1,,,15.436605,,
+major-series,Major series only,Total biomass (IID),2003,6019940.7,,,15.610588,,
+major-series,Major series only,Total biomass (IID),2004,6152299,,,15.632336,,
+major-series,Major series only,Total biomass (IID),2005,4456696.4,,,15.309918,,
+major-series,Major series only,Total biomass (IID),2006,9659266.8,,,16.083428,,
+major-series,Major series only,Total biomass (IID),2007,7019542.3,,,15.764209,,
+major-series,Major series only,Total biomass (IID),2008,9959795.4,,,16.114067,,
+major-series,Major series only,Total biomass (IID),2009,10056976,,,16.123777,,
+major-series,Major series only,Total biomass (IID),2010,7617434.8,,,15.84595,,
+major-series,Major series only,Total biomass (IID),2011,8370644.9,,,15.940241,,
+major-series,Major series only,Total biomass (IID),2012,11673014,,,16.27279,,
+major-series,Major series only,Total biomass (IID),2013,10772485,,,16.192506,,
+major-series,Major series only,Total biomass (IID),2014,10993051,,,16.212774,,
+major-series,Major series only,Total biomass (IID),2015,13231300,,,16.398096,,
+major-series,Major series only,Total biomass (IID),2016,17556616,,,16.680941,,
+major-series,Major series only,Total biomass (IID),2017,13214642,,,16.396836,,
+major-series,Major series only,Total biomass (IID),2018,17957200,,,16.703502,,
+major-series,Major series only,Total biomass (IID),2019,14259605,,,16.472941,,
+major-series,Major series only,Total biomass (IID),2020,18370957,,,16.726282,,
+major-series,Major series only,Total biomass (IID),2021,15078394,,,16.528773,,
+major-series,Major series only,Total biomass (IID),2022,18121017,,,16.712583,,
+major-series,Major series only,Total biomass (IID),2023,16123161,,,16.595767,,
+major-series,Major series only,Total biomass (IID),2024,20127044,,,16.817575,,
+major-series,Major series only,Total biomass (IID),2025,21057014,,,16.862744,,
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),1995,3758548.5,2708188.9,5216285.8,15.139543,0.16722387,0.16839976
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),1996,5559233.8,4049237.7,7632320.6,15.530971,0.16170279,0.16276561
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),1997,5517596.7,4009701.7,7592553.3,15.523453,0.16287317,0.16395932
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),1998,7508995,5414758.2,10413208,15.831612,0.16682623,0.16799372
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),1999,4964748.2,3561951.9,6920005,15.417873,0.16941837,0.17064136
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2000,7336236.7,5252014.3,10247567,15.808337,0.17052065,0.17176776
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2001,6253373,4479132.2,8730412.9,15.648632,0.17025398,0.17149523
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2002,3189474.4,2322298.7,4380464.3,14.975367,0.16189001,0.16295654
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2003,6032906.6,4285806.5,8492208.5,15.612739,0.17445227,0.17578803
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2004,6363465,4498740.9,9001115.4,15.666084,0.17692951,0.17832324
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2005,4428715.6,3048462.9,6433905.5,15.30362,0.19055051,0.19229336
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2006,9641882.9,6972116.4,13333958,16.081627,0.16540998,0.16654788
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2007,6524798.1,4746048.1,8970197.7,15.691121,0.16239977,0.16347645
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2008,9862797.2,7095550.5,13709263,16.10428,0.16801427,0.16920698
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2009,9437963,7058545.2,12619477,16.060251,0.14821762,0.14903539
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2010,6762061.9,4939577,9256962.9,15.726838,0.1602316,0.16126557
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2011,8409542.8,5951740.3,11882308,15.944878,0.17637234,0.17775288
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2012,10972942,7982188.1,15084268,16.210943,0.16236006,0.16343595
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2013,10801909,7639902.4,15272608,16.195233,0.17670632,0.17809476
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2014,10619405,7960700.6,14166060,16.178194,0.14702616,0.14782431
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2015,12391947,9213405.5,16667057,16.332557,0.15122079,0.15208944
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2016,16797731,12720306,22182153,16.636754,0.1418619,0.14257864
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2017,12959394,9763805.5,17200866,16.377332,0.1444612,0.14521817
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2018,17192766,13415009,22034365,16.659999,0.1265914,0.12710026
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2019,14178300,10902472,18438405,16.467223,0.13404484,0.13464923
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2020,16657449,12939071,21444398,16.628368,0.12888297,0.12942004
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2021,14729047,11330461,19147043,16.505332,0.13384265,0.13444431
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2022,16702334,12774452,21837959,16.631059,0.13678884,0.13743121
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2023,15195776,11631898,19851585,16.536528,0.13636289,0.13699926
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2024,20471611,15442314,27138864,16.83455,0.14384331,0.14459059
+min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2025,20863781,15776380,27591713,16.853525,0.14260507,0.14333317
+offset,Density response (as in the model selection),Total biomass (IID),1995,4021025.2,2952111.3,5476976.2,15.207047,0.15766426,0.15864916
+offset,Density response (as in the model selection),Total biomass (IID),1996,5833837.5,4312303.4,7892222.9,15.579186,0.15418795,0.15510891
+offset,Density response (as in the model selection),Total biomass (IID),1997,5706484.2,4227740.3,7702450.8,15.557114,0.15303111,0.15393143
+offset,Density response (as in the model selection),Total biomass (IID),1998,9074605.1,6723079.3,12248622,16.02099,0.15303015,0.15393046
+offset,Density response (as in the model selection),Total biomass (IID),1999,4658939.7,3398209.9,6387397.9,15.354298,0.16099229,0.16204112
+offset,Density response (as in the model selection),Total biomass (IID),2000,7618137.5,5595173.8,10372514,15.846042,0.15746591,0.15844708
+offset,Density response (as in the model selection),Total biomass (IID),2001,6453985.3,4680414.9,8899622.5,15.680208,0.16393722,0.16504488
+offset,Density response (as in the model selection),Total biomass (IID),2002,3529472.8,2599489.3,4792163.7,15.076659,0.15604037,0.15699505
+offset,Density response (as in the model selection),Total biomass (IID),2003,6548860.8,4677870,9168185.2,15.694802,0.17166042,0.17293281
+offset,Density response (as in the model selection),Total biomass (IID),2004,6498119.4,4689672.2,9003946.1,15.687023,0.16640618,0.16756485
+offset,Density response (as in the model selection),Total biomass (IID),2005,4420057.8,3089314.4,6324028,15.301663,0.18276029,0.18429707
+offset,Density response (as in the model selection),Total biomass (IID),2006,9076571.8,6664391.4,12361842,16.021207,0.15761408,0.15859804
+offset,Density response (as in the model selection),Total biomass (IID),2007,6610102.9,4863671,8983638.1,15.70411,0.1565364,0.15750025
+offset,Density response (as in the model selection),Total biomass (IID),2008,9668506.5,7038193,13281821,16.084384,0.16200419,0.16307299
+offset,Density response (as in the model selection),Total biomass (IID),2009,9613374,7305783.6,12649835,16.078666,0.14004795,0.14073747
+offset,Density response (as in the model selection),Total biomass (IID),2010,7314682.8,5400572.1,9907206.7,15.805394,0.15478793,0.15571973
+offset,Density response (as in the model selection),Total biomass (IID),2011,8354142.7,5927426,11774369,15.938268,0.17508867,0.17643916
+offset,Density response (as in the model selection),Total biomass (IID),2012,12013454,8850985.5,16305876,16.301538,0.15586937,0.1568209
+offset,Density response (as in the model selection),Total biomass (IID),2013,10790417,7788363.1,14949623,16.194169,0.16634372,0.16750107
+offset,Density response (as in the model selection),Total biomass (IID),2014,10787856,8177844.2,14230871,16.193932,0.14132531,0.14203392
+offset,Density response (as in the model selection),Total biomass (IID),2015,12574678,9436726.6,16756077,16.347196,0.14647,0.14725909
+offset,Density response (as in the model selection),Total biomass (IID),2016,16351679,12624008,21180071,16.609841,0.1320076,0.13258479
+offset,Density response (as in the model selection),Total biomass (IID),2017,12846420,9835716.9,16778695,16.368576,0.13624985,0.13688464
+offset,Density response (as in the model selection),Total biomass (IID),2018,16451688,12991033,20834219,16.615939,0.12049644,0.12093515
+offset,Density response (as in the model selection),Total biomass (IID),2019,13651643,10650214,17498931,16.42937,0.12667575,0.12718564
+offset,Density response (as in the model selection),Total biomass (IID),2020,17259599,13602255,21900321,16.663879,0.12149858,0.12194834
+offset,Density response (as in the model selection),Total biomass (IID),2021,15071218,11808992,19234632,16.528297,0.12445411,0.12493758
+offset,Density response (as in the model selection),Total biomass (IID),2022,16825317,13165472,21502555,16.638395,0.12514875,0.12564038
+offset,Density response (as in the model selection),Total biomass (IID),2023,15548039,12074725,20020457,16.559445,0.1289922,0.12953064
+offset,Density response (as in the model selection),Total biomass (IID),2024,20485684,15764200,26621284,16.835237,0.13366814,0.13426744
+offset,Density response (as in the model selection),Total biomass (IID),2025,21185245,16349905,27450592,16.868815,0.13218754,0.1327671
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),1995,3759617.7,2760455.7,5120431.9,15.139828,0.15761591,0.1585999
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),1996,5368091.2,3960987.6,7275054.9,15.495983,0.15509417,0.15603153
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),1997,5462045.7,4031241.9,7400682.9,15.513334,0.15497677,0.155912
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),1998,7525567.8,5506176,10285572,15.833817,0.159409,0.16042708
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),1999,4656878.2,3390160.3,6396899.6,15.353856,0.16197651,0.16304475
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2000,7356176.9,5340355,10132910,15.811051,0.16339496,0.16449162
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2001,6280211.8,4540471.6,8686555.8,15.652914,0.16549938,0.16663913
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2002,3234161,2388404.8,4379407.4,14.98928,0.15466808,0.15559771
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2003,5981936.9,4286782.1,8347419.5,15.604255,0.17000723,0.17124306
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2004,6278705.2,4476890.3,8805696.7,15.652674,0.17257209,0.17386495
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2005,4355475.5,3027141.1,6266694.1,15.286944,0.18562339,0.18723389
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2006,9566061.3,6989088,13093200,16.073732,0.16014145,0.16117368
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2007,6264234.3,4585082.1,8558326.9,15.650367,0.15921127,0.16022555
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2008,9882709.7,7166481.8,13628438,16.106297,0.16396826,0.16507656
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2009,9386202.8,7119464.3,12374639,16.054751,0.14102725,0.14173138
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2010,6892832.8,5081371.4,9350063.1,15.745993,0.15556457,0.15651051
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2011,8312080.1,5920557.4,11669624,15.93322,0.17310486,0.17440978
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2012,11194259,8271942.9,15148973,16.230912,0.15435573,0.15527972
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2013,10601102,7627569.3,14733838,16.176469,0.16795653,0.16914801
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2014,10599876,8069188.2,13924248,16.176353,0.13918085,0.13985761
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2015,12600609,9482503.6,16744032,16.349256,0.14505204,0.14581837
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2016,16073436,12373585,20879588,16.592679,0.1334739,0.13407058
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2017,13025049,9914215.3,17111984,16.382385,0.13923966,0.13991728
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2018,16686203,13181046,21123466,16.630093,0.12030953,0.1207462
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2019,13875283,10785467,17850266,16.44562,0.12852757,0.1290602
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2020,16513106,12972230,21020493,16.619665,0.12313668,0.12360493
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2021,14785108,11498918,19010434,16.509131,0.1282511,0.12878029
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2022,16528424,12820781,21308280,16.620592,0.12960146,0.13014759
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2023,15215085,11768279,19671425,16.537798,0.13106348,0.13162834
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2024,20984504,16031175,27468317,16.859295,0.13737445,0.13802513
+survey-dispersion,Survey-specific dispersion,Total biomass (IID),2025,21657874,16550265,28341752,16.89088,0.13723057,0.1378792

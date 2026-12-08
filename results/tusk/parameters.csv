@@ -1,0 +1,256 @@
+product,term,estimate,std.error,conf.low,conf.high,component,type
+Fishable biomass (IID),fyear1995,-1.0053822,0.52609757,-2.0365145,0.025750107,1,fixed
+Fishable biomass (IID),fyear1996,-0.97524251,0.52589747,-2.0059826,0.055497591,1,fixed
+Fishable biomass (IID),fyear1997,-0.79461829,0.52227956,-1.8182674,0.22903085,1,fixed
+Fishable biomass (IID),fyear1998,-0.69752546,0.52286459,-1.7223212,0.32727031,1,fixed
+Fishable biomass (IID),fyear1999,-0.96233431,0.52506933,-1.9914513,0.066782669,1,fixed
+Fishable biomass (IID),fyear2000,-0.78494715,0.52065107,-1.8054045,0.23551019,1,fixed
+Fishable biomass (IID),fyear2001,-0.9128307,0.52348265,-1.9388378,0.11317644,1,fixed
+Fishable biomass (IID),fyear2002,-1.2343024,0.5246553,-2.2626079,-0.20599694,1,fixed
+Fishable biomass (IID),fyear2003,-1.0498518,0.52732512,-2.0833901,-0.016313584,1,fixed
+Fishable biomass (IID),fyear2004,-0.76268413,0.52710281,-1.7957867,0.27041841,1,fixed
+Fishable biomass (IID),fyear2005,-1.3122844,0.53293054,-2.3568091,-0.26775978,1,fixed
+Fishable biomass (IID),fyear2006,-0.59862256,0.52527781,-1.6281481,0.43090302,1,fixed
+Fishable biomass (IID),fyear2007,-0.7806614,0.52503075,-1.8097028,0.24837996,1,fixed
+Fishable biomass (IID),fyear2008,-0.42630022,0.52496879,-1.4552201,0.60261971,1,fixed
+Fishable biomass (IID),fyear2009,-0.38285505,0.52335861,-1.4086191,0.64290898,1,fixed
+Fishable biomass (IID),fyear2010,-0.61210945,0.52735692,-1.64571,0.42149111,1,fixed
+Fishable biomass (IID),fyear2011,-0.55049143,0.53019941,-1.5896632,0.48868032,1,fixed
+Fishable biomass (IID),fyear2012,-0.24414129,0.52220071,-1.2676359,0.7793533,1,fixed
+Fishable biomass (IID),fyear2013,-0.4898988,0.52881429,-1.5263558,0.54655816,1,fixed
+Fishable biomass (IID),fyear2014,-0.22301419,0.51925712,-1.2407394,0.79471107,1,fixed
+Fishable biomass (IID),fyear2015,-0.2356339,0.52289723,-1.2604936,0.78922584,1,fixed
+Fishable biomass (IID),fyear2016,-0.083753853,0.51909754,-1.1011663,0.93365863,1,fixed
+Fishable biomass (IID),fyear2017,-0.27876788,0.52091885,-1.2997501,0.74221431,1,fixed
+Fishable biomass (IID),fyear2018,-0.19063277,0.51696421,-1.203864,0.82259846,1,fixed
+Fishable biomass (IID),fyear2019,-0.10605688,0.51810786,-1.1215296,0.90941587,1,fixed
+Fishable biomass (IID),fyear2020,-0.066578732,0.5166722,-1.0792376,0.94608017,1,fixed
+Fishable biomass (IID),fyear2021,-0.039490489,0.51659198,-1.0519922,0.97301118,1,fixed
+Fishable biomass (IID),fyear2022,0.024699535,0.51653614,-0.9876927,1.0370918,1,fixed
+Fishable biomass (IID),fyear2023,0.052549538,0.51762783,-0.96198236,1.0670814,1,fixed
+Fishable biomass (IID),fyear2024,0.25328616,0.51417932,-0.75448678,1.2610591,1,fixed
+Fishable biomass (IID),fyear2025,0.033560958,0.51657387,-0.97890523,1.0460271,1,fixed
+Fishable biomass (IID),fgearCampelen Rg,1.2037115,0.19534224,0.82084773,1.5865752,1,fixed
+Fishable biomass (IID),fgearCampelen Rs,1.1436175,0.18946539,0.77227217,1.5149629,1,fixed
+Fishable biomass (IID),fgearKonsum 60,-0.86460918,0.23533993,-1.325867,-0.40335139,1,fixed
+Fishable biomass (IID),fgearOther trawl,0.19009679,0.24189238,-0.28400356,0.66419714,1,fixed
+Fishable biomass (IID),fmonth2,-0.068045835,0.12678494,-0.31653975,0.18044808,1,fixed
+Fishable biomass (IID),fmonth3,0.035845888,0.1266351,-0.21235435,0.28404613,1,fixed
+Fishable biomass (IID),fmonth4,-0.088219162,0.22257508,-0.5244583,0.34801997,1,fixed
+Fishable biomass (IID),fmonth5,-0.33585872,0.27773425,-0.88020784,0.2084904,1,fixed
+Fishable biomass (IID),fmonth6,0.70163555,0.40446892,-0.091108968,1.4943801,1,fixed
+Fishable biomass (IID),fmonth7,0.47233733,0.19636975,0.0874597,0.85721497,1,fixed
+Fishable biomass (IID),fmonth8,0.26860026,0.12714596,0.019398751,0.51780176,1,fixed
+Fishable biomass (IID),fmonth9,-0.0088553375,0.14364184,-0.29038817,0.2726775,1,fixed
+Fishable biomass (IID),fmonth10,-0.017113198,0.12298646,-0.25816224,0.22393584,1,fixed
+Fishable biomass (IID),fmonth11,-0.318849,0.13395231,-0.5813907,-0.0563073,1,fixed
+Fishable biomass (IID),fmonth12,-0.46945236,0.24171539,-0.94320582,0.0043011004,1,fixed
+Fishable biomass (IID),sdepth,1.73,1.74,-1.6803373,5.1403373,1,fixed
+Fishable biomass (IID),fyear1995,-0.077549054,0.22334595,-0.51529907,0.36020097,2,fixed
+Fishable biomass (IID),fyear1996,0.22591909,0.22304833,-0.2112476,0.66308578,2,fixed
+Fishable biomass (IID),fyear1997,0.14380237,0.21719133,-0.28188482,0.56948956,2,fixed
+Fishable biomass (IID),fyear1998,0.19329485,0.22211055,-0.24203383,0.62862352,2,fixed
+Fishable biomass (IID),fyear1999,0.07828234,0.22589102,-0.36445592,0.5210206,2,fixed
+Fishable biomass (IID),fyear2000,0.31032002,0.22112621,-0.12307938,0.74371943,2,fixed
+Fishable biomass (IID),fyear2001,0.4275805,0.22266705,-0.0088388985,0.86399989,2,fixed
+Fishable biomass (IID),fyear2002,0.011842967,0.22472108,-0.42860226,0.45228819,2,fixed
+Fishable biomass (IID),fyear2003,0.46554878,0.22600321,0.02259064,0.90850693,2,fixed
+Fishable biomass (IID),fyear2004,0.13820827,0.22568362,-0.30412349,0.58054003,2,fixed
+Fishable biomass (IID),fyear2005,0.28965936,0.23893975,-0.17865394,0.75797266,2,fixed
+Fishable biomass (IID),fyear2006,0.40164861,0.22631006,-0.041910958,0.84520818,2,fixed
+Fishable biomass (IID),fyear2007,0.14982665,0.22454018,-0.290264,0.58991731,2,fixed
+Fishable biomass (IID),fyear2008,0.34466494,0.22734107,-0.10091538,0.79024525,2,fixed
+Fishable biomass (IID),fyear2009,0.31602989,0.22178916,-0.11866887,0.75072865,2,fixed
+Fishable biomass (IID),fyear2010,0.21195447,0.2286165,-0.23612563,0.66003458,2,fixed
+Fishable biomass (IID),fyear2011,0.38546413,0.23388092,-0.072934045,0.8438623,2,fixed
+Fishable biomass (IID),fyear2012,0.37937305,0.21890953,-0.049681736,0.80842784,2,fixed
+Fishable biomass (IID),fyear2013,0.50505372,0.23078565,0.052722153,0.9573853,2,fixed
+Fishable biomass (IID),fyear2014,0.32328014,0.2123016,-0.092823355,0.73938364,2,fixed
+Fishable biomass (IID),fyear2015,0.43556132,0.22227451,-8.8705315e-5,0.87121135,2,fixed
+Fishable biomass (IID),fyear2016,0.52120066,0.21408171,0.10160823,0.9407931,2,fixed
+Fishable biomass (IID),fyear2017,0.42861672,0.21821253,9.2802062e-4,0.85630542,2,fixed
+Fishable biomass (IID),fyear2018,0.52823569,0.20891678,0.11876633,0.93770504,2,fixed
+Fishable biomass (IID),fyear2019,0.31653343,0.21411742,-0.10312899,0.73619586,2,fixed
+Fishable biomass (IID),fyear2020,0.4389949,0.20979556,0.027803154,0.85018665,2,fixed
+Fishable biomass (IID),fyear2021,0.30267923,0.20800878,-0.10501049,0.71036895,2,fixed
+Fishable biomass (IID),fyear2022,0.37532565,0.20824418,-0.032825436,0.78347674,2,fixed
+Fishable biomass (IID),fyear2023,0.26804455,0.21336521,-0.15014356,0.68623267,2,fixed
+Fishable biomass (IID),fyear2024,0.32521793,0.20314455,-0.072938067,0.72337393,2,fixed
+Fishable biomass (IID),fyear2025,0.54954168,0.21215591,0.13372374,0.96535963,2,fixed
+Fishable biomass (IID),fgearCampelen Rg,0.33276262,0.14490286,0.048758228,0.61676701,2,fixed
+Fishable biomass (IID),fgearCampelen Rs,0.27073391,0.13815186,-3.8762868e-5,0.54150659,2,fixed
+Fishable biomass (IID),fgearKonsum 60,0.30725972,0.18601074,-0.057314637,0.67183408,2,fixed
+Fishable biomass (IID),fgearOther trawl,0.18383414,0.19205625,-0.1925892,0.56025748,2,fixed
+Fishable biomass (IID),fmonth2,0.19460465,0.1051564,-0.011498094,0.4007074,2,fixed
+Fishable biomass (IID),fmonth3,0.14468361,0.10663143,-0.064310139,0.35367737,2,fixed
+Fishable biomass (IID),fmonth4,0.15056048,0.18115564,-0.20449805,0.50561901,2,fixed
+Fishable biomass (IID),fmonth5,0.058752119,0.2502673,-0.43176278,0.54926702,2,fixed
+Fishable biomass (IID),fmonth6,0.41326195,0.35090673,-0.27450261,1.1010265,2,fixed
+Fishable biomass (IID),fmonth7,0.24732643,0.16322648,-0.07259159,0.56724445,2,fixed
+Fishable biomass (IID),fmonth8,0.22376194,0.10718212,0.013688846,0.43383504,2,fixed
+Fishable biomass (IID),fmonth9,0.13281651,0.11342341,-0.089489292,0.35512231,2,fixed
+Fishable biomass (IID),fmonth10,0.23146304,0.10393368,0.027756776,0.4351693,2,fixed
+Fishable biomass (IID),fmonth11,0.21158283,0.1148459,-0.013510998,0.43667666,2,fixed
+Fishable biomass (IID),fmonth12,0.37868833,0.21085145,-0.034572927,0.79194959,2,fixed
+Fishable biomass (IID),sdepth,-0.23,0.74,-1.6803733,1.2203733,2,fixed
+Fishable biomass (IID),sigma_O,2.3300224,0.2298107,1.9204627,2.8269252,1,random
+Fishable biomass (IID),sigma_E,0.1700604,0.053313556,0.091992706,0.3143786,1,random
+Fishable biomass (IID),range_min,145.75795,,,,1,random
+Fishable biomass (IID),range_max,260.964,,,,1,random
+Fishable biomass (IID),sd__s(depth),25.92951,,14.004784,48.007841,1,random
+Fishable biomass (IID),phi,2.0823116,0.062163605,1.9639691,2.207785,2,random
+Fishable biomass (IID),sigma_O,0.51217947,0.05084236,0.42162486,0.62218298,2,random
+Fishable biomass (IID),sigma_E,0.25300113,0.029202894,0.20177703,0.31722923,2,random
+Fishable biomass (IID),range_min,106.68421,,,,2,random
+Fishable biomass (IID),range_max,191.00666,,,,2,random
+Fishable biomass (IID),sd__s(depth),3.8790975,,1.4455352,10.409569,2,random
+Total biomass (smoothed),fgearAlfredo,-0.58368608,0.97939366,-2.5032624,1.3358902,1,fixed
+Total biomass (smoothed),fgearCampelen Rg,0.90878538,0.96229814,-0.97728431,2.7948551,1,fixed
+Total biomass (smoothed),fgearCampelen Rs,0.83009145,0.96153998,-1.0544923,2.7146752,1,fixed
+Total biomass (smoothed),fgearKonsum 60,-1.2654205,0.97682879,-3.1799697,0.64912877,1,fixed
+Total biomass (smoothed),fgearOther trawl,-0.2254256,0.97726292,-2.1408257,1.6899745,1,fixed
+Total biomass (smoothed),fmonth2,-0.17721237,0.10159834,-0.37634146,0.021916725,1,fixed
+Total biomass (smoothed),fmonth3,0.044675791,0.11002835,-0.17097581,0.26032739,1,fixed
+Total biomass (smoothed),fmonth4,0.076755033,0.21709964,-0.34875245,0.50226252,1,fixed
+Total biomass (smoothed),fmonth5,-0.75554683,0.2860023,-1.316101,-0.19499261,1,fixed
+Total biomass (smoothed),fmonth6,0.17900597,0.40932631,-0.62325886,0.98127081,1,fixed
+Total biomass (smoothed),fmonth7,0.19239089,0.18112587,-0.16260929,0.54739107,1,fixed
+Total biomass (smoothed),fmonth8,0.041851849000000003,0.11479708,-0.18314629,0.26684999,1,fixed
+Total biomass (smoothed),fmonth9,-0.01933237,0.11184406,-0.23854271,0.19987797,1,fixed
+Total biomass (smoothed),fmonth10,-0.20638572,0.10567801,-0.41351081,7.3937108e-4,1,fixed
+Total biomass (smoothed),fmonth11,-0.43298722,0.11847686,-0.66519759,-0.20077685,1,fixed
+Total biomass (smoothed),fmonth12,-0.38136956,0.2542046,-0.87960143,0.11686231,1,fixed
+Total biomass (smoothed),sdepth,1.32,3.38,-5.3046783,7.9446783,1,fixed
+Total biomass (smoothed),fgearAlfredo,0.31980371,0.32055354,-0.30846969,0.94807712,2,fixed
+Total biomass (smoothed),fgearCampelen Rg,0.064642163,0.27681127,-0.47789796,0.60718228,2,fixed
+Total biomass (smoothed),fgearCampelen Rs,0.097603631,0.273525,-0.43849552,0.63370278,2,fixed
+Total biomass (smoothed),fgearKonsum 60,0.087931748,0.31756256,-0.53447944,0.71034294,2,fixed
+Total biomass (smoothed),fgearOther trawl,0.19642436,0.32480226,-0.44017638,0.83302509,2,fixed
+Total biomass (smoothed),fmonth2,0.34370005,0.10350049,0.14084282,0.54655728,2,fixed
+Total biomass (smoothed),fmonth3,0.21906347,0.11015179,0.0031699274,0.43495702,2,fixed
+Total biomass (smoothed),fmonth4,0.15487045,0.20870865,-0.25419098,0.56393189,2,fixed
+Total biomass (smoothed),fmonth5,0.40317639,0.29987382,-0.1845655,0.99091828,2,fixed
+Total biomass (smoothed),fmonth6,1.0750776,0.42165139,0.24865608,1.9014992,2,fixed
+Total biomass (smoothed),fmonth7,0.49652043,0.18120208,0.14137088,0.85166998,2,fixed
+Total biomass (smoothed),fmonth8,0.55436165,0.11383555,0.33124808,0.77747522,2,fixed
+Total biomass (smoothed),fmonth9,0.32758176,0.10995285,0.11207813,0.54308538,2,fixed
+Total biomass (smoothed),fmonth10,0.44601634,0.10673498,0.23681961,0.65521306,2,fixed
+Total biomass (smoothed),fmonth11,0.40695706,0.11876163000000001,0.17418855,0.63972557,2,fixed
+Total biomass (smoothed),fmonth12,0.71629694,0.2368401,0.25209886,1.180495,2,fixed
+Total biomass (smoothed),sdepth,-0.22,0.74,-1.6703733,1.2303733,2,fixed
+Total biomass (smoothed),sigma_E,3.5251365,0.53598938,2.6166919,4.7489686,1,random
+Total biomass (smoothed),rho,0.99757777,,0.9954573,0.99870908,1,random
+Total biomass (smoothed),range_min,249.24662,,,,1,random
+Total biomass (smoothed),range_max,413.38325,,,,1,random
+Total biomass (smoothed),sd__s(depth),21.834368,,11.915375,40.01046,1,random
+Total biomass (smoothed),phi,1.0762888,0.021793963,1.03441,1.1198631,2,random
+Total biomass (smoothed),sigma_E,0.9035803,0.12542967,0.6883479,1.1861115,2,random
+Total biomass (smoothed),rho,0.99304712,,0.98201847,0.99732069,2,random
+Total biomass (smoothed),range_min,245.77556,,,,2,random
+Total biomass (smoothed),range_max,407.62639,,,,2,random
+Total biomass (smoothed),sd__s(depth),3.7249567,,1.3987053,9.9201047,2,random
+Total biomass (IID),fyear1995,-1.085851,0.62441975,-2.3096912,0.13798921,1,fixed
+Total biomass (IID),fyear1996,-0.94271516,0.62273161,-2.1632467,0.27781637,1,fixed
+Total biomass (IID),fyear1997,-0.88505699,0.62204933,-2.1042513,0.33413729,1,fixed
+Total biomass (IID),fyear1998,-0.77761474,0.62231899,-1.9973376,0.44210807,1,fixed
+Total biomass (IID),fyear1999,-0.91460258,0.62374618,-2.1371226,0.30791747,1,fixed
+Total biomass (IID),fyear2000,-0.76511006,0.62013908,-1.9805603,0.45034021,1,fixed
+Total biomass (IID),fyear2001,-0.8882514,0.62261643,-2.1085572,0.33205438,1,fixed
+Total biomass (IID),fyear2002,-1.2208421,0.62534999,-2.4465055000000002,0.0048213518,1,fixed
+Total biomass (IID),fyear2003,-1.0855785,0.62700871,-2.314493,0.14333602,1,fixed
+Total biomass (IID),fyear2004,-0.62763558,0.62452157,-1.8516754,0.5964042,1,fixed
+Total biomass (IID),fyear2005,-1.0897937,0.62755544,-2.3197796999999998,0.1401924,1,fixed
+Total biomass (IID),fyear2006,-0.57606304,0.62380902,-1.7987062,0.64658017,1,fixed
+Total biomass (IID),fyear2007,-0.82640165,0.62395528,-2.0493315,0.39652822,1,fixed
+Total biomass (IID),fyear2008,-0.4452546,0.62382739,-1.6679338,0.77742462,1,fixed
+Total biomass (IID),fyear2009,-0.4845918,0.62418188,-1.7079658,0.73878219999999994,1,fixed
+Total biomass (IID),fyear2010,-0.68032828,0.6280759,-1.9113344,0.55067787,1,fixed
+Total biomass (IID),fyear2011,-0.63810235,0.62962793,-1.8721504,0.59594572,1,fixed
+Total biomass (IID),fyear2012,-0.41876904,0.62312035,-1.6400625,0.8025244,1,fixed
+Total biomass (IID),fyear2013,-0.44779924,0.62684252,-1.676388,0.78078953,1,fixed
+Total biomass (IID),fyear2014,-0.28257151,0.62097604,-1.4996622,0.93451917,1,fixed
+Total biomass (IID),fyear2015,-0.17513073,0.62290312,-1.3959984,1.0457369,1,fixed
+Total biomass (IID),fyear2016,0.14996245,0.61813653,-1.0615629,1.3614878,1,fixed
+Total biomass (IID),fyear2017,0.10874406,0.61782179,-1.1021644,1.3196525,1,fixed
+Total biomass (IID),fyear2018,-0.0066938978,0.61702526,-1.2160412,1.2026534,1,fixed
+Total biomass (IID),fyear2019,0.26442404,0.61592741,-0.9427715,1.4716196,1,fixed
+Total biomass (IID),fyear2020,0.30601966,0.6142749,-0.89793701,1.5099763,1,fixed
+Total biomass (IID),fyear2021,0.22031114,0.61532278,-0.98569935,1.4263216,1,fixed
+Total biomass (IID),fyear2022,0.17783951,0.61438022,-1.0263236,1.3820026,1,fixed
+Total biomass (IID),fyear2023,0.087609303,0.61836031,-1.1243546,1.2995732,1,fixed
+Total biomass (IID),fyear2024,0.16469098,0.61415028,-1.0390214,1.3684034,1,fixed
+Total biomass (IID),fyear2025,0.26872386,0.61507601,-0.93680297,1.4742507,1,fixed
+Total biomass (IID),fgearCampelen Rg,1.7076517,0.19485441,1.3257441,2.0895593,1,fixed
+Total biomass (IID),fgearCampelen Rs,1.5684707,0.1893624,1.1973272,1.9396142,1,fixed
+Total biomass (IID),fgearKonsum 60,-0.4104814,0.23432811,-0.86975606,0.048793264,1,fixed
+Total biomass (IID),fgearOther trawl,0.5439548,0.24587801,0.062042763,1.0258668,1,fixed
+Total biomass (IID),fmonth2,-0.27806902,0.10095064,-0.47592864,-0.080209408,1,fixed
+Total biomass (IID),fmonth3,-0.13722523,0.10499482,-0.3430113,0.068560835,1,fixed
+Total biomass (IID),fmonth4,-0.20536315,0.21467443,-0.62611729,0.215391,1,fixed
+Total biomass (IID),fmonth5,-0.84639976,0.27659033,-1.3885068,-0.30429267,1,fixed
+Total biomass (IID),fmonth6,0.1415591,0.40849845,-0.65908316,0.94220135,1,fixed
+Total biomass (IID),fmonth7,0.086728879,0.17784061,-0.26183231,0.43529007,1,fixed
+Total biomass (IID),fmonth8,-0.25017812,0.10708399,-0.46005889,-0.040297354,1,fixed
+Total biomass (IID),fmonth9,-0.15109497,0.11327774,-0.37311526,0.070925332,1,fixed
+Total biomass (IID),fmonth10,-0.34650765,0.10141219,-0.5452719,-0.1477434,1,fixed
+Total biomass (IID),fmonth11,-0.59792345,0.11491409,-0.82315094,-0.37269597,1,fixed
+Total biomass (IID),fmonth12,-0.8485698,0.24131926,-1.3215469,-0.37559273,1,fixed
+Total biomass (IID),sdepth,1.36,3.35,-5.2058793,7.9258793,1,fixed
+Total biomass (IID),fyear1995,-0.12706382,0.40996432,-0.93057913,0.67645149,2,fixed
+Total biomass (IID),fyear1996,0.15365232,0.40700674,-0.64406622,0.95137087,2,fixed
+Total biomass (IID),fyear1997,0.045778241,0.40481105,-0.74763684,0.83919332,2,fixed
+Total biomass (IID),fyear1998,0.22021554,0.40718644,-0.57785521,1.0182863,2,fixed
+Total biomass (IID),fyear1999,-0.032344174,0.40948254,-0.83491521,0.77022686,2,fixed
+Total biomass (IID),fyear2000,0.21172802,0.40421445,-0.58051774,1.0039738,2,fixed
+Total biomass (IID),fyear2001,0.16416468,0.40672954,-0.63301056,0.96133992,2,fixed
+Total biomass (IID),fyear2002,-0.20023962,0.4070506,-0.99804413,0.59756489,2,fixed
+Total biomass (IID),fyear2003,0.31698997,0.40851444,-0.48368363,1.1176636,2,fixed
+Total biomass (IID),fyear2004,-0.11172974,0.4094437,-0.91422464,0.69076516,2,fixed
+Total biomass (IID),fyear2005,2.8683828e-4,0.41411621,-0.81136602,0.8119397,2,fixed
+Total biomass (IID),fyear2006,0.27575873,0.40918957,-0.52623808,1.0777556,2,fixed
+Total biomass (IID),fyear2007,0.16581065,0.40899301,-0.63580092,0.96742222,2,fixed
+Total biomass (IID),fyear2008,0.15756466,0.40993916,-0.64590133,0.96103065,2,fixed
+Total biomass (IID),fyear2009,0.24874042,0.40786439,-0.55065911,1.0481399,2,fixed
+Total biomass (IID),fyear2010,0.037958635,0.4094548,-0.76455802,0.84047529,2,fixed
+Total biomass (IID),fyear2011,0.1726461,0.41268258,-0.63619688,0.98148909,2,fixed
+Total biomass (IID),fyear2012,0.29165583,0.4061878,-0.50445763,1.0877693,2,fixed
+Total biomass (IID),fyear2013,0.27452877,0.41189398,-0.5327686,1.0818261,2,fixed
+Total biomass (IID),fyear2014,0.10733439,0.40142221,-0.67943868,0.89410746,2,fixed
+Total biomass (IID),fyear2015,0.12519329,0.40490556,-0.66840702,0.91879361,2,fixed
+Total biomass (IID),fyear2016,0.093958058,0.40173673,-0.69343145,0.88134757,2,fixed
+Total biomass (IID),fyear2017,-0.020971835,0.40366998,-0.81215045,0.77020678,2,fixed
+Total biomass (IID),fyear2018,0.28341829,0.40051159,-0.50157,1.0684066,2,fixed
+Total biomass (IID),fyear2019,-0.092813163,0.40033216,-0.87744977,0.69182344,2,fixed
+Total biomass (IID),fyear2020,0.10244038,0.39998517,-0.68151615,0.88639691,2,fixed
+Total biomass (IID),fyear2021,-0.0090650987,0.39798152999999997,-0.78909456,0.77096436,2,fixed
+Total biomass (IID),fyear2022,0.19966354,0.39958584,-0.58351032,0.9828374,2,fixed
+Total biomass (IID),fyear2023,0.14812184,0.4017844,-0.63936112,0.9356048,2,fixed
+Total biomass (IID),fyear2024,0.34346714,0.39713062,-0.43489457,1.1218289,2,fixed
+Total biomass (IID),fyear2025,0.32719748,0.40045801,-0.45768579,1.1120808,2,fixed
+Total biomass (IID),fgearCampelen Rg,-0.097897262,0.17383813,-0.43861374,0.24281921,2,fixed
+Total biomass (IID),fgearCampelen Rs,-0.093506349,0.1664233,-0.41969002,0.23267733,2,fixed
+Total biomass (IID),fgearKonsum 60,-0.10300109,0.22717093,-0.54824793,0.34224575,2,fixed
+Total biomass (IID),fgearOther trawl,-0.038066867,0.2323271,-0.49341961,0.41728587,2,fixed
+Total biomass (IID),fmonth2,0.46201976,0.10181729,0.26246155,0.66157797,2,fixed
+Total biomass (IID),fmonth3,0.35625035,0.10664415,0.14723166,0.56526904,2,fixed
+Total biomass (IID),fmonth4,0.32162318,0.20462402,-0.079432533,0.72267888,2,fixed
+Total biomass (IID),fmonth5,0.37567609,0.28628216,-0.18542663,0.9367788,2,fixed
+Total biomass (IID),fmonth6,1.2371216,0.41581076,0.42214754,2.0520958,2,fixed
+Total biomass (IID),fmonth7,0.60358974,0.17567646,0.2592702,0.94790928,2,fixed
+Total biomass (IID),fmonth8,0.72384407,0.10805739,0.51205549,0.93563266,2,fixed
+Total biomass (IID),fmonth9,0.38809467,0.10878367,0.1748826,0.60130674,2,fixed
+Total biomass (IID),fmonth10,0.57248768,0.10324512,0.37013097,0.77484439,2,fixed
+Total biomass (IID),fmonth11,0.47546591,0.11578137,0.24853859,0.70239323,2,fixed
+Total biomass (IID),fmonth12,0.69886663,0.2310773,0.24596344,1.1517698,2,fixed
+Total biomass (IID),sdepth,-0.24,0.81,-1.8275708,1.3475708,2,fixed
+Total biomass (IID),sigma_O,2.6894797,0.336512,2.1045758,3.4369401,1,random
+Total biomass (IID),sigma_E,0.25625754,0.032905153,0.19924011,0.3295919,1,random
+Total biomass (IID),range_min,166.93696,,,,1,random
+Total biomass (IID),range_max,283.66185,,,,1,random
+Total biomass (IID),sd__s(depth),22.642865,,12.287336,41.725834,1,random
+Total biomass (IID),phi,1.0623463,0.020724143,1.0224944,1.1037514,2,random
+Total biomass (IID),sigma_O,1.0194501,0.20986583,0.68098275,1.5261452,2,random
+Total biomass (IID),sigma_E,3.5189135e-5,0.023581468,0,Inf,2,random
+Total biomass (IID),range_min,309.49104,,,,2,random
+Total biomass (IID),range_max,525.89193,,,,2,random
+Total biomass (IID),sd__s(depth),4.1177286,,1.6274445,10.418597,2,random
