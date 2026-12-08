@@ -117,11 +117,11 @@ fish_over <- dplyr::inner_join(idx_tot, idx_fish, by = "year") |>
   dplyr::pull(year)
 idx_years <- range(idx_tot$year)
 
-loso <- doc_table("report", "tbl-report-loso") |>
-  dplyr::transmute(series = Series, level = num(Level), trend = num(`Trend change`))
+loso <- doc_table_shape("report", "tbl-report-loso") |>
+  dplyr::transmute(series = Series, level = num(Level), trend = num(`Shape difference`))
 loso_max <- dplyr::slice_max(loso, trend, n = 1, with_ties = FALSE)
-sens <- doc_table("report", "tbl-report-sens") |>
-  dplyr::transmute(change = Change, level = num(Level), trend = num(`Trend change`) / 100)
+sens <- doc_table_shape("report", "tbl-report-sens") |>
+  dplyr::transmute(change = Change, level = num(Level), trend = num(`Shape difference`) / 100)
 sens_max <- dplyr::slice_max(sens, trend, n = 1, with_ties = FALSE)
 
 # Report (document 6): numbers from the text ----------------------------------------------
@@ -453,7 +453,7 @@ Details: `r doc_link("validate")`
 **1:30.** Each survey series was fitted alone over its own area. Correlations of the log indices: r = `r survey_r`. Their median CV is `r survey_cv[1]`, against `r survey_cv[2]` % for the compiled index: combining the surveys gains precision. `r doc_note("report", "fig-report-survey-index")`
 :::
 
-## Leaving out a survey changes the trend by up to `r fmt_pct(loso_max$trend)` (`r loso_max$series`) {#influence .figure-tabs data-section="Checks"}
+## Leaving out a survey: shape difference up to `r fmt_pct(loso_max$trend)` (`r loso_max$series`) {#influence .figure-tabs data-section="Checks"}
 
 ::: {.panel-tabset}
 ### Leave one survey out
@@ -487,7 +487,7 @@ Details: `r doc_link("validate")`
 :::
 
 ::: {.notes}
-**2:30.** Trend change: the geometric mean absolute deviation of the yearly log ratios from their mean, zero for a pure level shift; only the trend is used in SPiCT. Without `r loso_max$series` the trend changes by `r fmt_pct(loso_max$trend)` and the level by a factor `r loso_max$level`. Of the sensitivity refits, `r sens_max$change` changes the trend most (`r fmt_pct(sens_max$trend)`). Of the `r cruise_flag[1]` tested cruises, `r cruise_flag[2]` move the index of their year more than their share of the hauls warrants; the index of `r cruise_year` stands out from its neighbouring years in their direction, and those cruises should be checked for gear or sampling problems. `r doc_note("report", "fig-report-loso")`
+**2:30.** Shape difference: the typical difference between the two indices after rescaling them to the same mean (geometric mean absolute deviation of the yearly log ratios from their mean), zero for a pure level shift; only the relative changes between years are used in SPiCT. Without `r loso_max$series` the shape difference is `r fmt_pct(loso_max$trend)` and the level by a factor `r loso_max$level`. Of the sensitivity refits, `r sens_max$change` gives the largest shape difference (`r fmt_pct(sens_max$trend)`). Of the `r cruise_flag[1]` tested cruises, `r cruise_flag[2]` move the index of their year more than their share of the hauls warrants; the index of `r cruise_year` stands out from its neighbouring years in their direction, and those cruises should be checked for gear or sampling problems. `r doc_note("report", "fig-report-loso")`
 :::
 
 ## `r if (is.null(spict_short)) "The SPiCT index choice is open" else paste0("Proposed for approval: the ", spict_short, " index for SPiCT")` {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
@@ -516,7 +516,7 @@ To note
 
 - Data basis limits accuracy and model complexity
 - Not enough data for a fishable index
-- Trend most sensitive to `r loso_max$series`
+- Shape most sensitive to `r loso_max$series`
 - `r sub(" biomass \\(IID\\)", " index (IID)", spict_index)` can be used in SPiCT together with a fishery-dependent spatiotemporal index
 :::
 ::::
@@ -530,5 +530,5 @@ The slides were made with [Quarto](https://quarto.org/) using [wise-presentation
 :::
 
 ::: {.notes}
-**1:30.** Text for the benchmark report: The survey index of ling in ICES subareas 1 and 2 is the `r tolower(spict_index %||% "total biomass index")` from a spatiotemporal delta GLMM fitted with sdmTMB to `r n_hauls_txt[1]` bottom-trawl hauls from the IMR surveys, `r n_hauls_txt[2]`–`r n_hauls_txt[3]`: `r family_response_txt`, a year factor, `r terms_txt`, a spatial field and `r st_txt` spatiotemporal fields, predicted on `r grid_km` km cells for `r ref_month` and bias-corrected. The specification was selected by space–time block cross-validation with the one-SE rule. The model passed the sanity checks and reproduced the zero share and mean density of the data; Mohn's ρ is `r mohn[1]`. Leaving out `r loso_max$series` changes the trend by `r fmt_pct(loso_max$trend)`; the other series and the sensitivity refits change it by at most `r fmt_pct(max(c(sort(loso$trend, decreasing = TRUE)[2], sens$trend)))`. The fishable index (median CV `r fmt_pct(cv_fish)`) exceeds the total index in `r length(fish_over)` years and is not recommended. `r cfg$SPICT_RECOMMENDATION_NOTE %||% ""` Document versions: model selection `r doc_version("validate")`, report `r doc_version("report")`, summary `r doc_version("summary")`.
+**1:30.** Text for the benchmark report: The survey index of ling in ICES subareas 1 and 2 is the `r tolower(spict_index %||% "total biomass index")` from a spatiotemporal delta GLMM fitted with sdmTMB to `r n_hauls_txt[1]` bottom-trawl hauls from the IMR surveys, `r n_hauls_txt[2]`–`r n_hauls_txt[3]`: `r family_response_txt`, a year factor, `r terms_txt`, a spatial field and `r st_txt` spatiotemporal fields, predicted on `r grid_km` km cells for `r ref_month` and bias-corrected. The specification was selected by space–time block cross-validation with the one-SE rule. The model passed the sanity checks and reproduced the zero share and mean density of the data; Mohn's ρ is `r mohn[1]`. Leaving out `r loso_max$series` gives a shape difference of `r fmt_pct(loso_max$trend)`; the other series and the sensitivity refits give at most `r fmt_pct(max(c(sort(loso$trend, decreasing = TRUE)[2], sens$trend)))`. The fishable index (median CV `r fmt_pct(cv_fish)`) exceeds the total index in `r length(fish_over)` years and is not recommended. `r cfg$SPICT_RECOMMENDATION_NOTE %||% ""` Document versions: model selection `r doc_version("validate")`, report `r doc_version("report")`, summary `r doc_version("summary")`.
 :::

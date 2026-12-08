@@ -27,7 +27,7 @@
 | 11 | 2:30 | Selection went stage by stage to the final specification | `stage_summary()` table; `describe_spec(cfg$FINAL_MODEL)` | `Table density` / `.table-density` | One row per stage: varied → chosen | Mesh, fields, geometry, fixed effects, family, grid. | draft |
 | 12 | 1:30 | Residuals and simulated data check the fit | QQ + simulated vs observed | `Diagnostic grid` / `.diagnostic-grid` | — | Sanity checks passed (computed); what deviations remain. | draft |
 | 13 | 2:00 | Total, fishable and smoothed biomass indices | `plot_report_indices()` | `Full figure` / `.full-figure` | — | Trend description checked at each rerender. | draft |
-| 14 | 2:30 | The index trend is robust, and only the trend is used | Tabs: retrospective · leave-one-survey-out (trend change) | `Figure tabs` / `.figure-tabs` | Level ratio vs trend change | Level depends on arbitrary choices; SPiCT estimates catchability, so only the trend carries information. | draft |
+| 14 | 2:30 | The index trend is robust, and only the trend is used | Tabs: retrospective · leave-one-survey-out (shape difference) | `Figure tabs` / `.figure-tabs` | Level ratio vs shape difference | Level depends on arbitrary choices; SPiCT estimates catchability, so only the trend carries information. | draft |
 | 15 | 1:00 | We recommend the `r spict_index` index for SPiCT | `SPICT_RECOMMENDATION_NOTE`; links to documents 4–6 and 1 | `Conclusion cards` / `.conclusion-cards` | 3 cards + links; credit line | Fishable index shown alongside. | draft |
 
 Total ≈ 27:00.

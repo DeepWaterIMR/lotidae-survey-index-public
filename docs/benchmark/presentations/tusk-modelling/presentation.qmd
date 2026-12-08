@@ -123,11 +123,11 @@ fish_over <- dplyr::inner_join(idx_tot, idx_fish, by = "year") |>
   dplyr::pull(year)
 idx_years <- range(idx_tot$year)
 
-loso <- doc_table("report", "tbl-report-loso") |>
-  dplyr::transmute(series = Series, level = num(Level), trend = num(`Trend change`))
+loso <- doc_table_shape("report", "tbl-report-loso") |>
+  dplyr::transmute(series = Series, level = num(Level), trend = num(`Shape difference`))
 loso_max <- dplyr::slice_max(loso, trend, n = 1, with_ties = FALSE)
-sens <- doc_table("report", "tbl-report-sens") |>
-  dplyr::transmute(change = Change, level = num(Level), trend = num(`Trend change`) / 100)
+sens <- doc_table_shape("report", "tbl-report-sens") |>
+  dplyr::transmute(change = Change, level = num(Level), trend = num(`Shape difference`) / 100)
 sens_max <- dplyr::slice_max(sens, trend, n = 1, with_ties = FALSE)
 
 # Report (document 6): numbers from the text ----------------------------------------------
@@ -166,7 +166,7 @@ field_product <- spict_index %||% names(rep_ctx$products)[1]
 field_sigma_e2 <- with(rep_post(field_product)$ran_pars, estimate[term == "sigma_E" & model == 2])
 eps2_collapsed <- length(field_sigma_e2) == 1 && field_sigma_e2 < 0.01
 
-# Leave-one-survey-out: a series that moves the level without moving the trend
+# Leave-one-survey-out: a series that moves the level without changing the shape
 loso_level <- dplyr::filter(loso, trend < 0.05) |> dplyr::slice_max(abs(log(level)), n = 1, with_ties = FALSE)
 
 # Figures from the rendered documents (charts: every near-white pixel removed) --------------
@@ -483,7 +483,7 @@ Details: `r doc_link("validate")`
 **1:30.** Each survey series was fitted alone over its own area; models that failed the sanity checks were simplified (see document 6: WinterS without the yearly field, EcoS Tweedie without it). Correlations of the log indices: r = `r survey_r`. Their median CV is `r survey_cv[1]`, against `r survey_cv[2]` % for the compiled index: combining the surveys gains precision. `r doc_note("report", "fig-report-survey-index")`
 :::
 
-## Leaving out a survey changes the trend by up to `r fmt_pct(loso_max$trend)` (`r loso_max$series`) {#influence .figure-tabs data-section="Checks"}
+## Leaving out a survey: shape difference up to `r fmt_pct(loso_max$trend)` (`r loso_max$series`) {#influence .figure-tabs data-section="Checks"}
 
 ::: {.panel-tabset}
 ### Leave one survey out
@@ -492,7 +492,7 @@ Details: `r doc_link("validate")`
 ::: {.text-panel}
 - `r loso_max$series` important throughout the time series
 - Other surveys in the beginning (largest change `r loso_other_year`)
-- `r loso_level$series` shifts the level (× `r loso_level$level`), not the trend
+- `r loso_level$series` shifts the level (× `r loso_level$level`), not the shape
 - WinterS and EcoS also contribute
 :::
 
@@ -520,7 +520,7 @@ Details: `r doc_link("validate")`
 :::
 
 ::: {.notes}
-**2:30.** Trend change: the geometric mean absolute deviation of the yearly log ratios from their mean, zero for a pure level shift; only the trend is used in SPiCT. Without `r loso_max$series` the trend changes by `r fmt_pct(loso_max$trend)` and the level by a factor `r loso_max$level`. `r loso_level$series` (`r n_fmt(num(sub(' .*', '', loso_tab$Hauls[loso_tab$Series == loso_level$series])))` hauls in `r loso_tab$Years[loso_tab$Series == loso_level$series]` years) has a high leverage but changes only the level (× `r loso_level$level`; trend `r fmt_pct(loso_level$trend)`): it informs a shared parameter such as the depth effect, which scales every year alike. All leave-one-out refits fail the sanity checks, as the full model does, so their results are indicative. Of the sensitivity refits, `r sens_max$change` changes the trend most (`r fmt_pct(sens_max$trend)`). Of the `r cruise_flag[1]` tested cruises, `r cruise_flag[2]` move the index of their year more than their share of the hauls warrants; the index of `r cruise_year` stands out from its neighbouring years in their direction, and those cruises should be checked for gear or sampling problems. The largest single-year change, `r cruise_max[1]` % in `r cruise_max[3]` (`r cruise_max[2]`), `r if (identical(cruise_max[2], 'G.O.Sars 1998016')) 'is the 1998 spike of the coastal survey already noted as an open issue' else 'should also be checked'`. `r doc_note("report", "fig-report-loso")`
+**2:30.** Shape difference: the typical difference between the two indices after rescaling them to the same mean (geometric mean absolute deviation of the yearly log ratios from their mean), zero for a pure level shift; only the relative changes between years are used in SPiCT. Without `r loso_max$series` the shape difference is `r fmt_pct(loso_max$trend)` and the level by a factor `r loso_max$level`. `r loso_level$series` (`r n_fmt(num(sub(' .*', '', loso_tab$Hauls[loso_tab$Series == loso_level$series])))` hauls in `r loso_tab$Years[loso_tab$Series == loso_level$series]` years) has a high leverage but changes only the level (× `r loso_level$level`; shape difference `r fmt_pct(loso_level$trend)`): it informs a shared parameter such as the depth effect, which scales every year alike. All leave-one-out refits fail the sanity checks, as the full model does, so their results are indicative. Of the sensitivity refits, `r sens_max$change` gives the largest shape difference (`r fmt_pct(sens_max$trend)`). Of the `r cruise_flag[1]` tested cruises, `r cruise_flag[2]` move the index of their year more than their share of the hauls warrants; the index of `r cruise_year` stands out from its neighbouring years in their direction, and those cruises should be checked for gear or sampling problems. The largest single-year change, `r cruise_max[1]` % in `r cruise_max[3]` (`r cruise_max[2]`), `r if (identical(cruise_max[2], 'G.O.Sars 1998016')) 'is the 1998 spike of the coastal survey already noted as an open issue' else 'should also be checked'`. `r doc_note("report", "fig-report-loso")`
 :::
 
 ## `r if (is.null(spict_short)) paste0("Total and fishable indices agree (r = ", r_fishable, "); SPiCT choice open") else paste0("Proposed for approval: the ", spict_short, " index for SPiCT")` {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
@@ -549,7 +549,7 @@ To note
 
 - `r if (length(failed_checks)) "Total model: collapsed catch-size field fails sanity" else "All models pass the sanity checks"`
 - Enough data for the fishable index
-- Trend most sensitive to `r loso_max$series`
+- Shape most sensitive to `r loso_max$series`
 - `r sub(" biomass \\(IID\\)", " index (IID)", spict_index)` can be used in SPiCT together with a fishery-dependent spatiotemporal index
 :::
 ::::
@@ -563,5 +563,5 @@ The slides were made with [Quarto](https://quarto.org/) using [wise-presentation
 :::
 
 ::: {.notes}
-**1:30.** Text for the benchmark report: The survey index of tusk in ICES subareas 1 and 2 comes from a spatiotemporal delta GLMM fitted with sdmTMB to `r n_hauls_txt[1]` bottom-trawl hauls from the IMR surveys, `r n_hauls_txt[2]`–`r n_hauls_txt[3]`: `r family_response_txt`, fixed effects `r terms_plus`, a spatial field and `r st_txt` spatiotemporal fields with anisotropic correlation, predicted on `r grid_km` km cells for `r ref_month` and bias-corrected. The specification was selected by space–time block cross-validation with the one-SE rule. `r if (length(failed_checks)) paste0('The total biomass model fails the sanity checks ', and_list(failed_checks), ' because the ', and_list(collapsed$what), ' collapsed to zero; the fishable model ', if (isTRUE(post_fish$all_ok)) 'passes them' else 'fails them', '. ') else ''`The model reproduced the zero share and mean density of the data; Mohn's ρ is `r mohn[1]` (total) and `r mohn[2]` (fishable)`r if (retro_fail[1] > 0) paste0(', with all ', retro_fail[2], ' peels of the total model failing the sanity checks')`. Leaving out `r loso_max$series` changes the trend by `r fmt_pct(loso_max$trend)`; the other series and the sensitivity refits change it by at most `r fmt_pct(max(c(sort(loso$trend, decreasing = TRUE)[2], sens$trend)))`. The total and fishable indices follow the same trend (r = `r r_fishable`); `r if (is.null(spict_index)) 'which one SPiCT uses is open' else paste0('the ', spict_short, ' index is proposed for SPiCT, as there are enough hauls with fishable tusk to estimate it with the year factor, and the ', setdiff(c('total biomass', 'fishable biomass'), spict_short), ' index is presented alongside it')`. Document versions: model selection `r doc_version("validate")`, report `r doc_version("report")`, summary `r doc_version("summary")`.
+**1:30.** Text for the benchmark report: The survey index of tusk in ICES subareas 1 and 2 comes from a spatiotemporal delta GLMM fitted with sdmTMB to `r n_hauls_txt[1]` bottom-trawl hauls from the IMR surveys, `r n_hauls_txt[2]`–`r n_hauls_txt[3]`: `r family_response_txt`, fixed effects `r terms_plus`, a spatial field and `r st_txt` spatiotemporal fields with anisotropic correlation, predicted on `r grid_km` km cells for `r ref_month` and bias-corrected. The specification was selected by space–time block cross-validation with the one-SE rule. `r if (length(failed_checks)) paste0('The total biomass model fails the sanity checks ', and_list(failed_checks), ' because the ', and_list(collapsed$what), ' collapsed to zero; the fishable model ', if (isTRUE(post_fish$all_ok)) 'passes them' else 'fails them', '. ') else ''`The model reproduced the zero share and mean density of the data; Mohn's ρ is `r mohn[1]` (total) and `r mohn[2]` (fishable)`r if (retro_fail[1] > 0) paste0(', with all ', retro_fail[2], ' peels of the total model failing the sanity checks')`. Leaving out `r loso_max$series` gives a shape difference of `r fmt_pct(loso_max$trend)`; the other series and the sensitivity refits give at most `r fmt_pct(max(c(sort(loso$trend, decreasing = TRUE)[2], sens$trend)))`. The total and fishable indices follow the same trend (r = `r r_fishable`); `r if (is.null(spict_index)) 'which one SPiCT uses is open' else paste0('the ', spict_short, ' index is proposed for SPiCT, as there are enough hauls with fishable tusk to estimate it with the year factor, and the ', setdiff(c('total biomass', 'fishable biomass'), spict_short), ' index is presented alongside it')`. Document versions: model selection `r doc_version("validate")`, report `r doc_version("report")`, summary `r doc_version("summary")`.
 :::

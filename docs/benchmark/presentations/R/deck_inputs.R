@@ -148,6 +148,15 @@ doc_table <- function(key, tbl) {
 }
 
 #' Plain text of a rendered document (no code), cached.
+#' A report table with the shape-difference column under its current name ("Trend change" in
+#' reports rendered before 2026-12-08).
+doc_table_shape <- function(key, tbl) {
+  x <- doc_table(key, tbl)
+  names(x)[names(x) == "Trend change"] <- "Shape difference"
+  if (!"Shape difference" %in% names(x)) stop("No shape-difference column in ", tbl, ".")
+  x
+}
+
 doc_plain <- function(key) {
   ck <- paste0(key, "_plain")
   if (!is.null(.doc_cache[[ck]])) return(.doc_cache[[ck]])

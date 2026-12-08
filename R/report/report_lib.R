@@ -691,8 +691,8 @@ report_leave_out <- function(ctx, label, grid, id_col, ids = NULL, n_workers = 7
 #' Sensitivity refits of the report indices
 #'
 #' Each variant refits one product with the same specification and mesh after changing the data,
-#' the response or the family, and compares its index with the product's index. Only the trend
-#' of the comparison is interpreted (level ratio and trend change in the sensitivity section).
+#' the response or the family, and compares its index with the product's index. Only the shape
+#' of the index is interpreted (level ratio and shape difference in the sensitivity section).
 #'
 #' * `coastal-sq2`: total biomass without the CoastalS hauls with sample-quality code 2, which
 #'   were placed on acoustic registrations.
@@ -909,11 +909,12 @@ report_dispersion_by_series <- function(m) {
     dplyr::arrange(dplyr::desc(positive))
 }
 
-#' Level ratio and trend change of a sensitivity refit against the product's index
+#' Level ratio and shape difference of a sensitivity refit against the product's index
 #'
 #' @param sens Result of `run_report_sensitivity()`.
 #' @return A one-row tibble: `level_ratio` (geometric mean ratio over the shared years),
-#'   `trend_change` (geometric mean absolute deviation of the centred log ratios) and the year
+#'   `shape_diff` (geometric mean absolute deviation of the centred log ratios: the typical
+#'   difference after rescaling both indices to the same mean) and the year
 #'   of the largest deviation.
 sensitivity_change <- function(sens) {
   r <- dplyr::inner_join(dplyr::select(as.data.frame(sens$full), "year", full = "est"),
@@ -921,7 +922,7 @@ sensitivity_change <- function(sens) {
     dplyr::filter(is.finite(.data$est), .data$est > 0)
   lr <- log(r$est / r$full)
   dev <- lr - mean(lr)
-  tibble::tibble(level_ratio = exp(mean(lr)), trend_change = exp(mean(abs(dev))) - 1,
+  tibble::tibble(level_ratio = exp(mean(lr)), shape_diff = exp(mean(abs(dev))) - 1,
                  year_max = r$year[which.max(abs(dev))])
 }
 
@@ -1004,22 +1005,22 @@ merge_leave_out <- function(a, b, ids) {
   out
 }
 
-#' Change in the trend of the index without each unit of a leave-out analysis
+#' Shape difference of the index without each unit of a leave-out analysis
 #'
-#' A unit can move the level of the index without changing its trend, when it informs a
+#' A unit can move the level of the index without changing its shape, when it informs a
 #' parameter shared by all years (for example the month effect at the reference month). The
-#' trend change removes the level: the yearly log ratios are centred on their mean over all
+#' shape difference removes the level: the yearly log ratios are centred on their mean over all
 #' years, so a pure level shift gives zero.
 #'
 #' @param lo An `sdmTMB_leave_out` object (with `ratio` in `index`).
 #' @return A tibble with `id`, `level_ratio` (geometric mean ratio over all years) and
-#'   `trend_change`, the geometric mean absolute deviation `exp(mean(abs(d))) - 1` of the
+#'   `shape_diff`, the geometric mean absolute deviation `exp(mean(abs(d))) - 1` of the
 #'   centred log ratios `d`.
-leave_out_trend_change <- function(lo) {
+leave_out_shape_diff <- function(lo) {
   lo$index |>
     dplyr::filter(!is.na(.data$ratio), .data$ratio > 0) |>
     dplyr::summarise(level_ratio = exp(mean(log(.data$ratio))),
-                     trend_change = exp(mean(abs(log(.data$ratio) - mean(log(.data$ratio))))) - 1,
+                     shape_diff = exp(mean(abs(log(.data$ratio) - mean(log(.data$ratio))))) - 1,
                      .by = "id")
 }
 

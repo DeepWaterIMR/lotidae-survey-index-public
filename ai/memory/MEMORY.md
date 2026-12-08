@@ -25,7 +25,7 @@ One line per memory file. Read this first; open the files you need. See
 - [benchmark-website.md](benchmark-website.md) — GitLab Pages site for the rendered documents; publish-site.sh
 - [spict-index-recommendation.md](spict-index-recommendation.md) — ling: total biomass index recommended for SPiCT; tusk: fishable (2026-12-04).
 - [tusk-open-issues.md](tusk-open-issues.md) — flag CoastalS cruise G.O.Sars 1998016 (1998 spike); EcoS influence explained 2026-11-25: a level shift through the August reference month, little trend effect.
-- [index-trend-not-level.md](index-trend-not-level.md) — user principle: only the index trend matters, not the level; reference month October; level ratio vs trend change.
+- [index-trend-not-level.md](index-trend-not-level.md) — user principle: only the index trend matters, not the level; reference month October; level ratio vs shape difference (renamed from trend change 2026-12-08).
 - [data-review-2026-11.md](data-review-2026-11.md) — colleague review of the data documents: additions, deferred dispersion test, response draft in ai/reports.
 - [model-rules-2026-11-26.md](model-rules-2026-11-26.md) — family tie-break, temporal-term guard, no-year fields, survey influence, short series, pipeline lessons.
 - [pending-cleanup.md](pending-cleanup.md) — obsolete archives and caches kept until the author's review; delete in one go on request.

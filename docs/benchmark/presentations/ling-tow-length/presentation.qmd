@@ -83,7 +83,7 @@ sens_ds <- rep_cache("sens-distance-smooth")
 sens_md <- rep_cache("sens-min-distance-0.5")
 chg_ds <- sensitivity_change(sens_ds)
 chg_md <- sensitivity_change(sens_md)
-tow_range <- sort(round(100 * c(chg_ds$trend_change, chg_md$trend_change)))
+tow_range <- sort(round(100 * c(chg_ds$shape_diff, chg_md$shape_diff)))
 sm_enc <- dplyr::filter(sens_ds$smooth, component == "encounter")
 sm_pos <- dplyr::filter(sens_ds$smooth, component == "positive")
 eff <- sens_ds$effect
@@ -92,17 +92,16 @@ dist_med <- stats::median(rep_ctx$dt$distance)
 
 # All sensitivity refits of the report (document 6 table), the tow-length tests highlighted
 tow_tests <- c(sens_ds$label, sens_md$label)
-sens_tab <- doc_table("report", "tbl-report-sens") |>
-  dplyr::transmute(change = Change, trend = num(`Trend change`) / 100, sanity = Sanity) |>
+sens_tab <- doc_table_shape("report", "tbl-report-sens") |>
+  dplyr::transmute(change = Change, shape = num(`Shape difference`) / 100, sanity = Sanity) |>
   dplyr::mutate(tow = change %in% tow_tests)
 if (!all(tow_tests %in% sens_tab$change)) stop("The report table lacks the tow-length refits; rerender the report.")
-other_max <- max(sens_tab$trend[!sens_tab$tow])
-other_range <- range(sens_tab$trend[!sens_tab$tow])
+other_range <- range(sens_tab$shape[!sens_tab$tow])
 
 # Tusk, for the conclusion: the same two refits
 tusk_change <- function(v) {
   x <- readRDS(file.path(deck_root, "data", "output", "tusk", "report", paste0("sens-", v, ".rds")))
-  sensitivity_change(x)$trend_change
+  sensitivity_change(x)$shape_diff
 }
 tusk_ds <- tusk_change("distance-smooth")
 tusk_md <- tusk_change("min-distance-0.5")
@@ -158,13 +157,13 @@ fig_refits <- plot_sensitivity_refits(list(sens_ds, sens_md), ncol = 2, base_siz
   ggplot2::theme(legend.position = "bottom")
 fig_refits <- save_fig(fig_refits, "tow-refits", 14.5, 6)
 
-fig_trend <- ggplot2::ggplot(sens_tab, ggplot2::aes(trend, stats::reorder(change, trend), fill = tow)) +
+fig_shape <- ggplot2::ggplot(sens_tab, ggplot2::aes(shape, stats::reorder(change, shape), fill = tow)) +
   ggplot2::geom_col(width = 0.7) +
   ggplot2::scale_fill_manual(values = c("TRUE" = orange, "FALSE" = "grey60"), guide = "none") +
   ggplot2::scale_x_continuous(labels = scales::percent, expand = ggplot2::expansion(mult = c(0, 0.05))) +
-  ggplot2::labs(x = "Change of the index trend", y = NULL) +
+  ggplot2::labs(x = "Shape difference from the final-model index", y = NULL) +
   deck_theme(base_size)
-fig_trend <- save_fig(fig_trend, "trend-change", 14.5, 6)
+fig_shape <- save_fig(fig_shape, "shape-difference", 14.5, 6)
 ```
 
 ## {#title-slide .title-slide}
@@ -297,11 +296,11 @@ Remove tows shorter than 0.5 nmi and refit
 ::::
 
 ::: {.takeaway}
-Compare each refit's index trend with the final model · distance, not duration (log r = `r sprintf("%.2f", r_dist_dur)`)
+Compare the shape of each refit's index with the final model · distance, not duration (log r = `r sprintf("%.2f", r_dist_dur)`)
 :::
 
 ::: {.notes}
-**1:00.** The final model assumes, through the offset, that the catch grows in proportion to the towed distance. Test 1 adds a penalised smooth of tow distance (mgcv basis) to both model components, so any departure from proportionality is estimated, with a linear and a wiggly part; the index is then predicted at the median tow distance (`r sprintf("%.1f", dist_med)` nmi). Test 2 is the reviewers' filter: tows of `r dist_range[1]`–0.5 nmi are removed. Duration is not used because the swept area comes from the distance, the duration is missing for the speed-flagged hauls, and the two carry the same information. Both refits use the final model otherwise and are compared by the trend change: the geometric mean absolute deviation of the yearly log ratio from its mean. Only the trend matters, because SPiCT estimates the catchability.
+**1:00.** The final model assumes, through the offset, that the catch grows in proportion to the towed distance. Test 1 adds a penalised smooth of tow distance (mgcv basis) to both model components, so any departure from proportionality is estimated, with a linear and a wiggly part; the index is then predicted at the median tow distance (`r sprintf("%.1f", dist_med)` nmi). Test 2 is the reviewers' filter: tows of `r dist_range[1]`–0.5 nmi are removed. Duration is not used because the swept area comes from the distance, the duration is missing for the speed-flagged hauls, and the two carry the same information. Both refits use the final model otherwise and are compared by the shape difference: the typical difference between the two indices after rescaling them to the same mean (geometric mean absolute deviation of the yearly log ratio from its mean). The level is left out because SPiCT estimates the catchability; only the relative changes between years matter.
 :::
 
 ## `r if (sm_enc$conf.high < 0) "Long tows encounter ling less often than the offset assumes" else "The offset accounts for tow length in the encounter of ling"` {#distance-effect .full-figure}
@@ -316,24 +315,24 @@ AIC `r sprintf("%.1f", sens_ds$delta_aic)` with the smooth · a flat line at 1 =
 **1:30.** Density predicted by the refit with the distance smooth, relative to a tow of median length (`r sprintf("%.1f", dist_med)` nmi), on a log scale; bands: 95 % confidence intervals of the distance effect alone (draws from the joint precision); ticks: tows with ling. Encounter: linear part `r sprintf("%.2f", sm_enc$estimate)` (95 % CI `r sprintf("%.2f", sm_enc$conf.low)` to `r sprintf("%.2f", sm_enc$conf.high)`; on the scaled basis of the smooth, so its sign and CI matter, not its size), wiggly SD `r sprintf("%.2f", sm_enc$smooth_sd)`: long tows encounter ling less often than proportional scaling predicts. Positive catch: wiggly SD `r sprintf("%.2f", sm_pos$smooth_sd)`, flat over most tows and rising only where tows are few. Combined: `r sprintf("%.2f", eff$rel[1])` at `r sprintf("%.1f", eff$distance[1])` nmi and `r sprintf("%.2f", eff_at(2.5))` at 2.5 nmi. The AIC prefers the smooth, so some tow-length effect remains after the offset; the next slide shows what it does to the index.
 :::
 
-## The tow-length tests change the index trend by `r if (max(tow_range) < 5) "only " else ""``r paste(unique(tow_range), collapse = "\u2013")` % {#trend .figure-tabs}
+## The tow-length refits differ in shape from the index by `r if (max(tow_range) < 5) "only " else ""``r paste(unique(tow_range), collapse = "\u2013")` % {#shape .figure-tabs}
 
 ::: {.panel-tabset}
 ### Refitted indices
 
 ![](`r fig_refits`){height="600px" fig-alt="Ling index from the two tow-length refits against the index from the final model, each divided by its mean."}
 
-### Trend change of all refits
+### Shape difference of all refits
 
-![](`r fig_trend`){height="600px" fig-alt="Trend change of the ling index for all sensitivity refits, the two tow-length tests highlighted."}
+![](`r fig_shape`){height="600px" fig-alt="Shape difference of the ling index for all sensitivity refits, the two tow-length tests highlighted."}
 :::
 
 ::: {.takeaway}
-Smooth of distance: `r fmt_pct1(chg_ds$trend_change)` · ≥ 0.5 nmi: `r fmt_pct1(chg_md$trend_change)` (`r n_fmt(sens_md$removed)` hauls removed, `r n_fmt(sens_md$removed_positive)` with ling)
+Shape difference · smooth of distance: `r fmt_pct1(chg_ds$shape_diff)` · ≥ 0.5 nmi: `r fmt_pct1(chg_md$shape_diff)` (`r n_fmt(sens_md$removed)` hauls removed, `r n_fmt(sens_md$removed_positive)` with ling)
 :::
 
 ::: {.notes}
-**1:30.** Refitted indices (orange) against the final-model index (black), each divided by its mean; bands: 95 % confidence intervals, which overlap in all years. The smooth of distance changes the trend by `r fmt_pct1(chg_ds$trend_change)`, most in `r chg_ds$year_max`; the years around the winter survey's move to 15-minute tows in 2011 are slightly lower. The 0.5 nmi limit removes `r n_fmt(sens_md$removed)` hauls, only `r n_fmt(sens_md$removed_positive)` of them with ling, and changes the trend by `r fmt_pct1(chg_md$trend_change)`, most in `r chg_md$year_max`. The other sensitivity refits of the report change the trend by `r fmt_pct1(other_range[1])`–`r fmt_pct1(other_range[2])`. A trend change below about 5 % is small against the standard error of the annual index.
+**1:30.** Refitted indices (orange) against the final-model index (black), each divided by its mean; bands: 95 % confidence intervals, which overlap in all years. The shape difference with the smooth of distance is `r fmt_pct1(chg_ds$shape_diff)`, largest in `r chg_ds$year_max`; the years around the winter survey's move to 15-minute tows in 2011 are slightly lower. The 0.5 nmi limit removes `r n_fmt(sens_md$removed)` hauls, only `r n_fmt(sens_md$removed_positive)` of them with ling, and gives a shape difference of `r fmt_pct1(chg_md$shape_diff)`, largest in `r chg_md$year_max`. The other sensitivity refits of the report give shape differences of `r fmt_pct1(other_range[1])`–`r fmt_pct1(other_range[2])`. A shape difference below about 5 % is small against the standard error of the annual index.
 :::
 
 ## The `r dist_range[1]` nmi limit stays; s(distance) enters the model selection {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
@@ -352,7 +351,7 @@ Speed `r speed_q[1]`–`r speed_q[2]` knots; short coastal tows mostly until `r 
 Tow length
 :::
 
-A small effect remains after the offset; trend change `r fmt_pct1(chg_ds$trend_change)`
+A small effect remains after the offset; shape difference `r fmt_pct1(chg_ds$shape_diff)`
 :::
 
 ::: {.conclusion-card}
@@ -360,7 +359,7 @@ A small effect remains after the offset; trend change `r fmt_pct1(chg_ds$trend_c
 0.5 nmi limit
 :::
 
-Trend change `r fmt_pct1(chg_md$trend_change)`; `r dist_range[1]` nmi kept
+Shape difference `r fmt_pct1(chg_md$shape_diff)`; `r dist_range[1]` nmi kept
 :::
 
 ::: {.conclusion-card}
@@ -368,7 +367,7 @@ Trend change `r fmt_pct1(chg_md$trend_change)`; `r dist_range[1]` nmi kept
 Next
 :::
 
-s(distance) is a candidate in the selection rerun; tusk trend changes `r fmt_pct1(tusk_ds)` and `r fmt_pct1(tusk_md)`
+s(distance) is a candidate in the selection rerun; tusk shape differences `r fmt_pct1(tusk_ds)` and `r fmt_pct1(tusk_md)`
 :::
 ::::
 
@@ -381,5 +380,5 @@ The slides were made with [Quarto](https://quarto.org/) using [wise-presentation
 :::
 
 ::: {.notes}
-**1:00.** Tow speed is stable, so tow distance and duration carry the same information, and the swept-area offset already scales the catch by the distance. A small departure from proportionality remains (long tows encounter ling less often than expected), but neither the distance smooth nor the 0.5 nmi limit changes the trend of the index more than the other data choices tested, so the `r dist_range[1]` nmi limit is kept, which also keeps `r n_fmt(sens_md$removed)` hauls. To keep the selection consistent, the fixed-effect stage of the model selection now starts from a full model that includes the distance smooth (with a linear log-distance alternative); the selection is being rerun and will pick the smooth or drop it by cross-validation. For tusk the same tests change the trend by `r fmt_pct1(tusk_ds)` (distance smooth) and `r fmt_pct1(tusk_md)` (0.5 nmi limit; refits converge but do not pass all sanity checks, as most tusk sensitivity refits).
+**1:00.** Tow speed is stable, so tow distance and duration carry the same information, and the swept-area offset already scales the catch by the distance. A small departure from proportionality remains (long tows encounter ling less often than expected), but the distance smooth and the 0.5 nmi limit give shape differences of only `r fmt_pct1(chg_ds$shape_diff)` and `r fmt_pct1(chg_md$shape_diff)`, so the `r dist_range[1]` nmi limit is kept, which also keeps `r n_fmt(sens_md$removed)` hauls. To keep the selection consistent, the fixed-effect stage of the model selection now starts from a full model that includes the distance smooth (with a linear log-distance alternative); the selection is being rerun and will pick the smooth or drop it by cross-validation. For tusk the same tests give shape differences of `r fmt_pct1(tusk_ds)` (distance smooth) and `r fmt_pct1(tusk_md)` (0.5 nmi limit; refits converge but do not pass all sanity checks, as most tusk sensitivity refits).
 :::
