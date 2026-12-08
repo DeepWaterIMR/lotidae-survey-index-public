@@ -6,7 +6,7 @@ Spatiotemporal [sdmTMB](https://github.com/pbs-assess/sdmTMB) biomass indices fr
 
 The rendered documents are published on the IMR GitLab Pages site [lotidae-benchmark](https://deepwater.pages.imr.no/public/lotidae-benchmark/), which requires an IMR GitLab login. Start with the summary document of each species (`<sp>-1-summary`). It gives the recommended index for SPiCT and links to the documents behind it.
 
-The index values and other results of the final models (regional indices, parameters, retrospective, leave-one-survey-out, sensitivity runs and predicted density grids) are in [`results/`](results/README.md) as CSV files.
+The index values and other results of the final models (regional indices, parameters, retrospective, leave-one-survey-out, sensitivity runs and predicted density grids) are in [`data/results/`](data/results/README.md) as CSV files.
 
 ## Workflow
 
@@ -30,7 +30,7 @@ Presentations for the benchmark are in `docs/benchmark/presentations/`.
 - `R/` holds the helper functions, model selection drivers (`R/validation/`), report computations (`R/report/`) and server and HPC scripts (`R/hpc/`).
 - `docs/benchmark/` holds the documents, shared report sections (`sdmtmb/sections/`), bibliographies (`assets/`) and presentations.
 - `ai/` holds the project memory (`ai/memory/`, decisions and their reasons), tests (`ai/tests/`) and the compute ledger.
-- `results/` holds the exported results as CSV files (`R/export_results.R`).
+- `data/results/` holds the exported results as CSV files (`R/export_results.R`).
 - `data/` is not tracked, except the data snapshot in `data/snapshot/`. `logs/` and `ai/review/` (except its README) are not tracked.
 
 ## Reproducing
@@ -45,7 +45,7 @@ The full order of actions for a rerun is in [`ai/memory/workflow.md`](ai/memory/
 
 ## Data and licences
 
-The code and documents are licensed under the MIT licence ([`LICENSE`](LICENSE)); the data in `data/snapshot/` have their own licence. Survey data come from the IMR Biotic database. The snapshot in `data/snapshot/` contains the compiled survey hauls, length records and annual landings totals used for the indices, under the Norwegian Licence for Open Government Data ([`data/snapshot/LICENSE.md`](data/snapshot/LICENSE.md)). The derived results in `results/` share that licence. Commercial reference-fleet data and Russian survey hauls are confidential and are not included. The xkcd-script font in the presentations (`docs/benchmark/presentations/*/assets/fonts/`) is from [ipython/xkcd-font](https://github.com/ipython/xkcd-font), licensed CC BY-NC 3.0.
+The code and documents are licensed under the MIT licence ([`LICENSE`](LICENSE)); the data in `data/snapshot/` have their own licence. Survey data come from the IMR Biotic database. The snapshot in `data/snapshot/` contains the compiled survey hauls, length records and annual landings totals used for the indices, under the Norwegian Licence for Open Government Data ([`data/snapshot/LICENSE.md`](data/snapshot/LICENSE.md)). The derived results in `data/results/` share that licence. Commercial reference-fleet data and Russian survey hauls are confidential and are not included. The xkcd-script font in the presentations (`docs/benchmark/presentations/*/assets/fonts/`) is from [ipython/xkcd-font](https://github.com/ipython/xkcd-font), licensed CC BY-NC 3.0.
 
 ## History
 

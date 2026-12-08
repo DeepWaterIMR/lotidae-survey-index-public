@@ -72,5 +72,5 @@ R/hpc/slurm/site.sh
 !data/snapshot/**
 
 # --- Exported results (tracked; written by R/export_results.R) ---
-!results/
-!results/**
+!data/results/
+!data/results/**

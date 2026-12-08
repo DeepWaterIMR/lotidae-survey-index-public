@@ -1,6 +1,6 @@
 # Exported results
 
-Tables from the final-model report (step 5, `docs/benchmark/sdmtmb/<sp>/<sp>-6-report.qmd`), one folder per species (`ling/`, `tusk/`). `Rscript R/export_results.R [sp]` writes them from the report caches in `data/output/<sp>/report/`, and `R/report/run_report.sh` runs it after the report steps. The fitted model objects (50–200 MB each) are not included; rerun the report steps to recreate them (see the main README).
+Tables from the final-model report (step 5, `docs/benchmark/sdmtmb/<sp>/<sp>-6-report.qmd`), one folder per species (`ling/`, `tusk/`). `Rscript R/export_results.R [sp]` writes them from the report caches in `data/output/<sp>/report/`, and `R/report/run_report.sh` runs it after the report steps. The fitted model objects (50–200 MB each) are not included; rerun the report steps to recreate them (see the [main README](../../README.md)).
 
 The three products are total biomass with IID spatiotemporal fields (`total-iid`), fishable biomass with IID fields (`fishable-iid`) and total biomass with AR1 fields (`total-ar1`). The `product` column holds their labels. `<sp>-1-summary` names the recommended index for SPiCT. Only the trend of the indices should be used: their level depends on choices such as the reference month and gear.
 
@@ -22,4 +22,4 @@ Numbers are rounded to 8 significant digits, and the density grids to 4.
 | `density/<product>.csv.gz` | Predicted log density per cell and year (`log_density`, log of kg nmi⁻², both model components combined), for the reference month, survey and gear in `config.yaml`. |
 | `spec.json` | Model specification and hashes of the haul data (`hauls`, `values`) behind the results; matches `data/output/<sp>/report/spec-stamp.rds` of a rerun. |
 
-The results are derived from the survey data in [`data/snapshot/`](../data/snapshot/README.md) and share its licence, the Norwegian Licence for Open Government Data (NLOD 1.0). Please cite the Institute of Marine Research (Havforskningsinstituttet) as the source.
+The results are derived from the survey data in [`data/snapshot/`](../snapshot/README.md) and share its licence, the Norwegian Licence for Open Government Data (NLOD 1.0). Please cite the Institute of Marine Research (Havforskningsinstituttet) as the source.

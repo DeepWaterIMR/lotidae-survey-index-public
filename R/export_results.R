@@ -1,4 +1,4 @@
-# Export the report results to plain CSV files in results/<species>/.
+# Export the report results to plain CSV files in data/results/<species>/.
 #
 # Reads the report caches in data/output/<species>/report/ (written by
 # R/report/report_compute.R) and writes small, tracked tables: the indices,
@@ -44,7 +44,7 @@ write_table <- function(x, dir, name) {
 
 export_species <- function(sp) {
   in_dir <- file.path(root, "data", "output", sp, "report")
-  out_dir <- file.path(root, "results", sp)
+  out_dir <- file.path(root, "data", "results", sp)
   stopifnot("No report caches; run R/report/report_compute.R first" = dir.exists(in_dir))
   dir.create(file.path(out_dir, "density"), recursive = TRUE, showWarnings = FALSE)
 

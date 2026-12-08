@@ -57,5 +57,5 @@ for f in prediction-grid fit-total-iid fit-fishable-iid fit-total-ar1 post-total
   [ -f "$C/$f.rds" ] || missing="$missing $f"
 done
 if [ -n "$missing" ]; then echo "$(date +%T) FAILED $sp, missing:$missing (logs in $L)"; exit 1; fi
-Rscript R/export_results.R "$sp" || echo "$(date +%T) export of results/$sp failed"
+Rscript R/export_results.R "$sp" || echo "$(date +%T) export of data/results/$sp failed"
 echo "$(date +%T) ALL DONE $sp"
