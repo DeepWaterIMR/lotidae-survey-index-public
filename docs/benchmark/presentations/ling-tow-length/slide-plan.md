@@ -1,4 +1,4 @@
-# Slide plan — ling: tow length and the survey index
+# Slide plan — ling: reviewer questions (tow length; size over time)
 
 ## Presentation brief
 
@@ -21,9 +21,12 @@
 | 05 | 1:00 | Tow length was tested on top of the swept-area offset | Two-step explanation: offset → test 1 smooth of distance, test 2 drop tows < 0.5 nmi | `Process flow` / `.process-flow` | Swept area from distance · s(distance) added · tows < 0.5 nmi removed · compare index trend | Distance, not duration: the offset uses distance, distance is never missing, log distance and log duration r = 0.96 (computed). | draft |
 | 06 | 1:30 | Long tows encounter ling less often than the offset assumes | Distance effect relative to a median tow: combined, encounter, positive, with 95 % CIs | `Full figure` / `.full-figure` | — | ΔAIC `r daic`; encounter slope negative with CI below zero; positive part flat to 2.5 nmi; few tows beyond. | draft |
 | 07 | 1:30 | The tow-length refits differ in shape from the index by only `r tow_range` % | Tabs: (a) the two refitted indices against the full index; (b) shape difference of all sensitivity refits, the two tow-length tests highlighted | `Figure tabs` / `.figure-tabs` | s(distance) `r tc_ds`; ≥ 0.5 nmi `r tc_md` (`r n_rm` hauls, `r n_rm_pos` with ling) | Largest deviation years for s(distance) coincide with the winter survey's 15-min switch; CIs overlap. Only the trend is used by SPiCT. | draft |
-| 08 | 1:00 | The 0.3 nmi limit stays; s(distance) enters the model selection | Conclusion cards + links to the data and report documents | `Conclusion cards` / `.conclusion-cards` | Keep 0.3 nmi · s(distance) a candidate in the full fixed-effect model · tusk gives the same answer | Selection rerun with 100 km CV blocks under way; tusk shape differences `r tusk_tc` (from the tusk caches). Credit line. | draft |
+| 08 | 1:00 | Since `r size_from`, `r a`–`r b` % of the measured ling are of fishable size | Year × 5-cm length bin heatmap of raised shares, fishable threshold dashed | `Full figure` / `.full-figure` | — | Added 2026-12-08 after the tusk talk (reviewers asked for size over time for both species). Few measured ling per year. | draft |
+| 09 | 1:00 | Mean length has stayed within `r lo`–`r hi` cm since `r size_from` | Mean length ± 95 % haul-bootstrap CI, all series and the series with most ling | `Full figure` / `.full-figure` | — | Trend per decade (computed). | draft |
+| 10 | 1:00 | Weight at length has varied by at most `r x` % from the average | Relative condition (year effect in log W ~ log L + year) ± CI, thin years open | `Full figure` / `.full-figure` | — | b computed; Fulton's K not used; thin years and years without weights listed. | draft |
+| 11 | 1:00 | The 0.3 nmi limit stays; s(distance) enters the model selection | Conclusion cards + links to the data and report documents | `Conclusion cards` / `.conclusion-cards` | Keep 0.3 nmi · s(distance) a candidate in the full fixed-effect model · tusk gives the same answer | Selection rerun with 100 km CV blocks under way; tusk shape differences `r tusk_tc` (from the tusk caches). Credit line. | draft |
 
-Total ≈ 8:30.
+Total ≈ 11:30. Title changed 2026-12-08 to "Reviewer questions on the ling survey index" (subtitle "Tow length, and the size of ling over time"); the filename is kept so the published link still works. The questions and conclusion slides carry a size card.
 
 ## Approval
 

@@ -1,0 +1,22 @@
+project:
+  title: "Reviewer questions on the tusk survey index"
+  subtitle: "The size of tusk over time, and the 2024–2025 rise of the fishable index"
+  authors:
+    - "Mikko Vihtakari"
+  organisation: "Institute of Marine Research"
+  ai_model: "Claude Opus 5.5"
+  meeting: "WKBMSYSPiCT5 data meeting"
+  date: "2026-12-09"
+  story: "Tusk size and condition show no trend; the 2024–2025 rise of the fishable index follows the total index and does not rest on single cruises or hauls, but part of it comes from the month correction of coastal stations moved to November–December."
+
+data:
+  adapter: "project-script"
+  summary_file: null
+  inputs:
+    deck_inputs: "../R/deck_inputs.R"
+    model_deck_inputs: "../R/model_deck_inputs.R"
+    fishable_driver_inputs: "../R/fishable_driver_inputs.R"
+    size_functions: "../../../../R/size_functions.R"
+
+render:
+  output_file: "tusk-size-fishable-wkbmsyspict5-2026-12-09.html"

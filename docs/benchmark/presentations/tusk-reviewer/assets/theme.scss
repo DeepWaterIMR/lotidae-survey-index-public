@@ -1,0 +1,906 @@
+/*-- scss:defaults --*/
+$body-bg: #f7f8f5;
+$body-color: #173042;
+$link-color: #056a89;
+$presentation-heading-color: #173042;
+$presentation-heading-font: "Aptos Display", "Helvetica Neue", Arial, sans-serif;
+$font-family-sans-serif: "Aptos", "Helvetica Neue", Arial, sans-serif;
+$presentation-font-size-root: 30px;
+
+/*-- scss:rules --*/
+/* Type scale (root 30 px on the 1600×900 canvas): body text ≥ 26 px, captions
+   and tables ≥ 22 px, nothing below 16 pt. When a slide feels crowded, cut or
+   split it instead of lowering these sizes. */
+:root {
+  --imr-ink: #173042;
+  --imr-blue: #056a89;
+  --imr-sky: #449bcf;
+  --imr-green: #6ca67a;
+  --imr-coral: #d44f56;
+  --imr-sand: #f2ead8;
+  --imr-paper: #f7f8f5;
+  --imr-muted: #667985;
+  --imr-line: #d6dedb;
+}
+
+.reveal .slides {
+  text-align: left;
+}
+
+.reveal .slides section.slide {
+  box-sizing: border-box;
+  padding: 40px 54px;
+}
+
+/* Quiet grey section watermark. Pinned to the slide bottom edge with
+   center: false (the section fills the slide height). With center: true the
+   section box hugs its content, so this label instead sits just beneath the
+   centred content block — consistent across slides, but no longer at the edge. */
+.reveal .slides section.slide[data-section]::after {
+  bottom: 18px;
+  color: #9aa7ab;
+  content: attr(data-section);
+  font-size: 0.72em;
+  left: 50%;
+  letter-spacing: 0.04em;
+  position: absolute;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+}
+
+.reveal h1,
+.reveal h2,
+.reveal h3 {
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+
+.reveal h2 {
+  border-bottom: 3px solid var(--imr-sky);
+  margin-bottom: 0.58em;
+  padding-bottom: 0.2em;
+}
+
+.reveal p,
+.reveal li {
+  line-height: 1.25;
+}
+
+.reveal ul {
+  margin-left: 1em;
+}
+
+.reveal .title-slide {
+  background: linear-gradient(135deg, #eff5f4 0%, #f7f8f5 55%, #e6eef0 100%);
+  position: relative;
+}
+
+.title-slide > h2 {
+  display: none;
+}
+
+.title-kicker {
+  color: var(--imr-blue);
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin-bottom: 1.1rem;
+  text-transform: uppercase;
+}
+
+.title-heading {
+  font-size: 3em;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+  margin: 0;
+}
+
+.title-subtitle {
+  color: var(--imr-muted);
+  font-size: 1.25em;
+  line-height: 1.25;
+  margin-top: 1.2rem;
+}
+
+.reveal .title-slide {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.title-footer {
+  align-items: flex-end;
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-start;
+  margin-top: auto;
+  padding-top: 2.2rem;
+}
+
+/* Kicker, title, subtitle and author block share one left edge and width so
+   the title block reads as a unit; the right quarter stays free for an
+   illustration. */
+.reveal .title-slide .title-kicker,
+.reveal .title-slide .title-heading,
+.reveal .title-slide .title-subtitle,
+.reveal .title-slide .title-meta {
+  margin-left: 0;
+  margin-right: auto;
+  max-width: 76%;
+  text-align: left;
+}
+
+.title-meta {
+  border-left: 5px solid var(--imr-sky);
+  color: var(--imr-muted);
+  font-size: 0.9em;
+  line-height: 1.45;
+  margin-top: 0;
+  padding-left: 1rem;
+}
+
+.title-logo-wrap {
+  flex: 0 0 auto;
+}
+
+.title-logo {
+  display: block;
+  height: 64px;
+  margin: 0;
+  max-height: none;
+  max-width: 180px;
+  width: auto;
+}
+
+.title-kicker p,
+.title-heading p,
+.title-subtitle p,
+.title-meta p,
+.metric-label p,
+.metric-value p,
+.metric-note p,
+.takeaway p,
+.alert-box p,
+.deadline p,
+.closing p,
+.small-note p {
+  margin: 0;
+}
+
+.grid-2,
+.grid-3,
+.provenance-grid-body,
+.metric-grid-body,
+.process-flow-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.grid-2,
+.provenance-grid-body {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3,
+.metric-grid-body,
+.process-flow-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.text-figure-grid,
+.wide-figure-grid,
+.map-context-grid,
+.concept-image-grid,
+.conclusion-figure-grid,
+.table-figure-grid {
+  align-items: center;
+  display: grid;
+  gap: 1.25rem;
+  min-height: 560px;
+}
+
+.text-figure-grid,
+.concept-image-grid,
+.conclusion-figure-grid {
+  grid-template-columns: minmax(0, 0.30fr) minmax(0, 0.70fr);
+}
+
+.wide-figure-grid {
+  grid-template-columns: minmax(0, 0.22fr) minmax(0, 0.78fr);
+}
+
+.map-context-grid {
+  grid-template-columns: minmax(0, 0.26fr) minmax(0, 0.74fr);
+}
+
+.table-figure-grid {
+  grid-template-columns: minmax(0, 0.56fr) minmax(0, 0.44fr);
+}
+
+.text-panel,
+.concept-text,
+.conclusion-text {
+  font-size: 1em;
+}
+
+.text-panel li,
+.concept-text li {
+  margin-bottom: 0.55em;
+}
+
+.figure-panel,
+.concept-visual,
+.conclusion-visual {
+  min-width: 0;
+}
+
+.figure-panel img,
+.concept-visual img,
+.conclusion-visual img {
+  display: block;
+  margin: 0 auto;
+  max-height: 610px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* Edge figure: the title and text stay in the left column (the section's right
+   padding reserves the figure half); the figure fills the right half of the
+   slide from top to bottom edge. The section watermark moves under the text. */
+.reveal .slides section.edge-figure {
+  padding-right: 52%;
+}
+
+.reveal .slides section.edge-figure[data-section]::after {
+  left: 25%;
+}
+
+.edge-figure-text {
+  font-size: 1em;
+}
+
+.edge-figure-panel {
+  bottom: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 48%;
+}
+
+.edge-figure-panel > *,
+.edge-figure-panel .cell-output-display,
+.edge-figure-panel .quarto-figure,
+.edge-figure-panel figure,
+.edge-figure-panel p,
+.edge-figure-panel .r-stack,
+.edge-figure-panel .r-stack > .fragment {
+  height: 100%;
+  margin: 0;
+  width: 100%;
+}
+
+.edge-figure-panel img {
+  display: block;
+  height: 100%;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  object-fit: contain;
+  object-position: center;
+  width: 100%;
+}
+
+.full-figure .cell-output-display,
+.full-figure .quarto-figure,
+.full-figure figure,
+.full-figure p {
+  margin-bottom: 0;
+  margin-top: 0;
+}
+
+.full-figure img,
+.diagnostic-grid img {
+  display: block;
+  margin: 0 auto;
+  max-height: 590px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.figure-walkthrough .columns {
+  align-items: center;
+  min-height: 560px;
+}
+
+.layout-guide table {
+  font-size: 0.8em;
+}
+
+.card,
+.metric-card,
+.takeaway-card,
+.diagnostic-card,
+.flow-step {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.7rem 0.35rem;
+}
+
+.card-title {
+  color: var(--imr-blue);
+  font-size: 1em;
+  font-weight: 750;
+  margin: 0 0 0.45rem 0;
+}
+
+.card-title p {
+  margin: 0;
+}
+
+.metric-label {
+  color: var(--imr-muted);
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.metric-value {
+  color: var(--imr-ink);
+  font-size: 1.75em;
+  font-weight: 750;
+  line-height: 1;
+  margin-top: 0.25rem;
+}
+
+.metric-note {
+  color: var(--imr-muted);
+  font-size: 0.75em;
+  margin-top: 0.35rem;
+}
+
+.process-flow-grid {
+  align-items: stretch;
+}
+
+.flow-step {
+  min-height: 145px;
+}
+
+.takeaway {
+  background: var(--imr-sand);
+  border-left: 6px solid var(--imr-green);
+  border-radius: 4px;
+  font-size: 1.05em;
+  margin-top: 1rem;
+  padding: 0.65rem 0.9rem;
+}
+
+.compact {
+  font-size: 0.9em;
+}
+
+.small-note {
+  color: var(--imr-muted);
+  font-size: 0.8em;
+}
+
+.scenario-figure {
+  margin-top: 0.45rem;
+}
+
+.scenario-figure .cell-output-display,
+.scenario-figure .quarto-figure,
+.scenario-figure figure,
+.scenario-figure p {
+  margin-bottom: 0;
+  margin-top: 0;
+}
+
+.reveal figcaption {
+  color: var(--imr-muted);
+  font-size: 0.8em;
+  margin-top: 0.35rem;
+  text-align: left;
+}
+
+.figure-caption {
+  margin-top: 0.35rem;
+  text-align: left;
+}
+
+/* Prompt + output: a small exchange beside, above, or in empty areas of one
+   dominant result. Empty headings retain Reveal anchors without a visible title. */
+.reveal .slides section.slide.prompt-output {
+  /* Reveal sets display:block inline on slides it wants to render. Preserve its
+     display:none for distant slides, then override only that active value below. */
+  flex-direction: column;
+  height: 100%;
+}
+
+.reveal .slides section.slide.prompt-output[style*="display: block"] {
+  display: flex !important;
+}
+
+.prompt-output > h2:empty {
+  display: none;
+}
+
+.prompt-output-body {
+  display: grid;
+  flex: 1;
+  gap: 36px;
+  grid-template-columns: minmax(0, 0.29fr) minmax(0, 0.71fr);
+  min-height: 0;
+  position: relative;
+}
+
+.prompt-dialogue {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+  min-width: 0;
+}
+
+.prompt-bubble,
+.reply-bubble {
+  border-radius: 22px;
+  box-sizing: border-box;
+  font-size: 1em;
+  padding: 26px 28px;
+  position: relative;
+}
+
+.prompt-bubble {
+  background: #e5eef1;
+  margin-right: 22px;
+}
+
+.reply-bubble {
+  background: #e4eee6;
+  margin-left: 22px;
+}
+
+.prompt-bubble::after,
+.reply-bubble::after {
+  border: 18px solid transparent;
+  border-bottom: 0;
+  content: "";
+  position: absolute;
+  top: 100%;
+}
+
+.prompt-bubble::after {
+  border-right: 0;
+  border-top-color: #e5eef1;
+  left: 30px;
+}
+
+.reply-bubble::after {
+  border-left: 0;
+  border-top-color: #e4eee6;
+  right: 30px;
+}
+
+.prompt-output .bubble-label {
+  color: var(--imr-blue);
+  font-size: 0.8em;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.prompt-output .reply-bubble .bubble-label {
+  color: #366445;
+}
+
+.prompt-output .prompt-bubble p,
+.prompt-output .reply-bubble p {
+  margin: 0;
+}
+
+.prompt-output-visual,
+.prompt-output-visual .cell,
+.prompt-output-visual .cell-output-display,
+.prompt-output-visual .quarto-figure,
+.prompt-output-visual figure {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+}
+
+.prompt-output-visual figure > p,
+.prompt-output-visual .cell-output-display > p {
+  flex: 1;
+  margin: 0;
+  min-height: 0;
+}
+
+.prompt-output-visual img {
+  display: block;
+  height: 100%;
+  margin: 0 auto;
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  width: 100%;
+}
+
+.reveal .slides .prompt-output-visual figcaption {
+  flex: 0 0 auto;
+  font-size: 24px;
+  line-height: 1.25;
+  margin-top: 16px;
+}
+
+.prompt-output-above .prompt-output-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.prompt-output-above .prompt-dialogue {
+  align-items: start;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.prompt-output-above .prompt-bubble,
+.prompt-output-above .reply-bubble {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.prompt-output-above .reply-bubble {
+  margin-top: 22px;
+}
+
+.prompt-output-floating .prompt-output-body {
+  display: block;
+}
+
+.prompt-output-floating .prompt-output-visual {
+  height: 100%;
+}
+
+.prompt-output-floating .prompt-dialogue {
+  display: contents;
+}
+
+.prompt-output-floating .prompt-bubble,
+.prompt-output-floating .reply-bubble {
+  position: absolute;
+  width: 46%;
+  z-index: 1;
+}
+
+.prompt-output-floating .prompt-bubble {
+  left: 11%;
+  margin: 0;
+  top: 0;
+}
+
+.prompt-output-floating .reply-bubble {
+  bottom: 21%;
+  margin: 0;
+  right: 2%;
+}
+
+.prompt-output-floating .reply-bubble::after {
+  border-bottom: 18px solid #e4eee6;
+  border-top: 0;
+  bottom: 100%;
+  top: auto;
+}
+
+.alert-box {
+  background: #f8e9e5;
+  border-left: 6px solid var(--imr-coral);
+  border-radius: 4px;
+  font-size: 0.9em;
+  font-weight: 700;
+  margin-top: 1rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.deadline {
+  border-top: 2px solid var(--imr-line);
+  color: var(--imr-coral);
+  font-size: 0.92em;
+  font-weight: 750;
+  margin-top: 1.25rem;
+  padding-top: 0.55rem;
+}
+
+.closing {
+  color: var(--imr-blue);
+  font-size: 1.25em;
+  font-weight: 750;
+  margin-top: 1.5rem;
+  text-align: right;
+}
+
+.reveal table {
+  font-size: 0.8em;
+  width: 100%;
+}
+
+.reveal table th {
+  background: #e9f0f1;
+  color: var(--imr-ink);
+}
+
+.reveal table td,
+.reveal table th {
+  border-bottom: 1px solid var(--imr-line);
+  padding: 0.42em 0.5em;
+}
+
+.reveal .slide-number {
+  color: var(--imr-muted);
+  font-size: 0.72em;
+}
+
+/* Named table-size helpers. Use .table-tight for wide multi-column tables
+   (9+ columns) and .table-medium for mid-width tables with an explanation
+   column. Both override the base 0.66em only when applied. */
+.table-tight table {
+  font-size: 0.72em;
+}
+
+.table-medium table {
+  font-size: 0.76em;
+}
+
+/* Fade-in sign-off under a conclusions grid. Add {.fragment .fade-in} on the
+   same div to reveal it on the presenter's final click — keeps the last slide
+   as the conclusion view rather than a separate thank-you slide. */
+.closing-inline {
+  color: var(--imr-blue);
+  font-size: 1.4em;
+  font-weight: 750;
+  margin-top: 1.6rem;
+  text-align: center;
+}
+
+/* Production note on the final slide: Quarto, wise-presentations and the AI
+   model that built the deck. Small and muted so it never competes with the
+   conclusions. */
+.credit-note {
+  color: var(--imr-muted);
+  font-size: max(0.74em, 16pt);
+  margin-top: 1.4rem;
+  text-align: center;
+}
+
+.credit-note p {
+  margin: 0;
+}
+
+/* Conclusion cards: white cards in an equal-width grid, readable over an
+   optional bottom background graphic. The white variant is scoped to this
+   layout; `.takeaway-card` and `.card` elsewhere stay transparent. */
+.conclusion-cards-grid {
+  display: grid;
+  gap: 1rem;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.conclusion-cards .conclusion-card {
+  background: #ffffff;
+  border: 1px solid var(--imr-line);
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(23, 48, 66, 0.06);
+  padding: 0.85rem 1rem;
+}
+
+/* Hand-built concept diagram (hub-and-spoke). Recreate a simple "central thing
+   surrounded by contributing pieces" figure as HTML/CSS in the deck's own
+   palette instead of embedding a bitmap screenshot — it stays vector-crisp,
+   matches the deck fonts/colours, and is trivial to relabel. The centre sits in
+   the middle of a 3x3 grid; fill any of the 8 surrounding cells. Use for an
+   assessment model and its inputs, a stock and its data sources, etc. See the
+   "Recreate a concept diagram in HTML/CSS" sampler slide. For a flat labelled
+   grid instead of a hub, reuse `.grid-2`/`.grid-3` with `.card`s. */
+.concept-diagram {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  height: 100%;
+  justify-content: center;
+}
+
+.concept-equals {
+  color: var(--imr-ink);
+  flex: 0 0 auto;
+  font-size: 1.3em;
+  font-weight: 750;
+}
+
+.concept-box {
+  border: 2px dashed var(--imr-muted);
+  border-radius: 16px;
+  padding: 1.9rem 1.1rem 1.1rem;
+  position: relative;
+}
+
+.concept-box-label {
+  background: var(--imr-paper);
+  color: var(--imr-ink);
+  font-size: 1.05em;
+  font-weight: 750;
+  left: 1rem;
+  padding: 0 0.5rem;
+  position: absolute;
+  top: -0.85em;
+}
+
+.concept-hub-grid {
+  display: grid;
+  gap: 0.55rem;
+  grid-template-areas:
+    "tl   top    tr   "
+    "left hub   right"
+    "bl   bottom br   ";
+  grid-template-columns: repeat(3, 148px);
+  grid-template-rows: repeat(3, 92px);
+}
+
+.concept-hub {
+  align-items: center;
+  background: var(--imr-coral);
+  border-radius: 50%;
+  color: #ffffff;
+  display: flex;
+  font-size: 1.05em;
+  font-weight: 750;
+  grid-area: hub;
+  justify-content: center;
+  text-align: center;
+}
+
+.concept-sat {
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid var(--imr-line);
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(23, 48, 66, 0.06);
+  color: var(--imr-ink);
+  display: flex;
+  font-size: 0.85em;
+  font-weight: 700;
+  justify-content: center;
+  padding: 0.35rem;
+  text-align: center;
+}
+
+/* Position satellites: top / right / bottom-right / bottom / bottom-left /
+   left / top-left / top-right. Add only the cells the diagram needs. */
+.concept-sat.pos-top { grid-area: top; }
+.concept-sat.pos-right { grid-area: right; }
+.concept-sat.pos-br { grid-area: br; }
+.concept-sat.pos-bottom { grid-area: bottom; }
+.concept-sat.pos-bl { grid-area: bl; }
+.concept-sat.pos-left { grid-area: left; }
+.concept-sat.pos-tl { grid-area: tl; }
+.concept-sat.pos-tr { grid-area: tr; }
+
+
+/* Contextual background-image example. The section title is represented by the
+   visible title block, and the usual section watermark is intentionally hidden
+   so it does not land on the full-width artwork. */
+.reveal .slides section.background-image-slide > h2,
+.reveal .slides section.background-image-slide::after {
+  content: none;
+  display: none;
+}
+
+.background-copy {
+  background: rgba(247, 248, 245, 0.9);
+  border-left: 7px solid var(--imr-sky);
+  max-width: 58%;
+  padding: 1.2rem 1.4rem;
+}
+
+.background-copy .title-heading {
+  font-size: 1.85em;
+  max-width: none;
+}
+
+.background-copy .title-subtitle {
+  max-width: none;
+}
+
+.custom-figure-font .figure-panel img {
+  max-height: 520px;
+}
+
+/* Figure tabs: a Quarto `.panel-tabset` of figures. Tab titles stay small and
+   wrap onto a second line when there are many tabs; the image height is capped
+   so the figure never pushes the slide past its bottom edge. */
+.reveal .panel-tabset .panel-tabset-tabby {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: max(0.85em, 16pt);
+}
+
+.reveal .panel-tabset .tab-content img {
+  max-height: 600px;
+}
+
+/* Lists inside cards and links inside card titles keep the card typography. */
+.card ul,
+.takeaway-card ul {
+  margin: 0.2em 0 0 0.9em;
+}
+
+.card-title a {
+  font-weight: inherit;
+}
+
+/* Short content sits vertically centred between the top-aligned title and the
+   slide bottom instead of leaving the lower half empty (center: false). Layouts
+   that manage their own height are excluded. */
+.reveal .slides section.slide:not(.prompt-output):not(.title-slide):not(.edge-figure):not(.background-image-slide):not(.full-figure)[style*="display: block"] {
+  display: flex !important;
+  flex-direction: column;
+  height: 100%;
+}
+
+.reveal .slides section.slide:not(.prompt-output):not(.title-slide):not(.edge-figure):not(.background-image-slide):not(.full-figure) > h2 {
+  flex: 0 0 auto;
+}
+
+.reveal .slides section.slide:not(.prompt-output):not(.title-slide):not(.edge-figure):not(.background-image-slide):not(.full-figure) > h2 + * {
+  margin-top: auto;
+}
+
+.reveal .slides section.slide:not(.prompt-output):not(.title-slide):not(.edge-figure):not(.background-image-slide):not(.full-figure) > *:has(+ aside.notes) {
+  margin-bottom: auto;
+}
+
+/* Title picture: a figure central to the talk on the right of the title block. */
+.reveal .slides section.title-slide[style*="display: block"] {
+  display: flex !important;
+  justify-content: center;
+}
+
+.reveal .slides section.title-slide .title-kicker,
+.reveal .slides section.title-slide .title-heading,
+.reveal .slides section.title-slide .title-subtitle {
+  max-width: 52%;
+}
+
+.title-art {
+  position: absolute;
+  right: 60px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 640px;
+}
+
+.title-art p,
+.title-art .cell,
+.title-art figure {
+  margin: 0;
+}
+
+.title-art img {
+  display: block;
+  width: 100%;
+}
+
+/* Figures in tabs are centred; tabs with bullets use .text-figure-grid inside the tab. */
+.reveal .panel-tabset .tab-content > [role="tabpanel"] {
+  text-align: center;
+}
+
+.reveal .panel-tabset .tab-content .text-figure-grid {
+  text-align: left;
+}

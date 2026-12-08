@@ -35,6 +35,7 @@ params:
 index_species <- "ling"
 source("../R/deck_inputs.R")
 source("../R/model_deck_inputs.R")
+source(file.path(deck_root, "R", "size_functions.R"))
 source("R/presentation_helpers.R")
 
 knitr::opts_chunk$set(dev = "png", dev.args = list(bg = "transparent"), dpi = 96, fig.retina = 1)
@@ -164,6 +165,38 @@ fig_shape <- ggplot2::ggplot(sens_tab, ggplot2::aes(shape, stats::reorder(change
   ggplot2::labs(x = "Shape difference from the final-model index", y = NULL) +
   deck_theme(base_size)
 fig_shape <- save_fig(fig_shape, "shape-difference", 14.5, 6)
+
+# Size over time (reviewer question after the tusk talk) -----------------------------------
+comp <- load_compiled()
+over_cm <- cfg$OVER_CM
+sz <- size_data(comp$lengths, comp$dt)
+size_from <- max(sz$year) - 9L
+fmt_range <- function(x, f = fmt_pct) paste0(sub(" [^ ]+$", "", f(min(x))), "\u2013", f(max(x)))
+fmt_cm <- function(x) paste0(round(x), " cm")
+dist <- length_dist_by_year(sz, bin = 5)
+fish_share <- sz |>
+  dplyr::filter(dplyr::n() >= 10, .by = "year") |>
+  dplyr::summarise(share = sum(raising[length_cm >= over_cm]) / sum(raising), .by = "year")
+fish_recent <- dplyr::filter(fish_share, year >= size_from)
+fish_n <- dplyr::count(sz, year)
+main_series <- names(which.max(table(sz$cruiseseries)))
+ml_all <- mean_length_by_year(sz)
+ml_one <- mean_length_by_year(sz, series = main_series)
+ml_recent <- dplyr::filter(ml_all, year >= size_from)
+ml_slope <- 10 * unname(stats::coef(stats::lm(mean ~ year, ml_recent))[2])
+cond <- condition_by_year(sz, outlier_sd = comp$meta$lw_outlier_sd %||% 4)
+cond_ok <- dplyr::filter(cond, !thin)
+cond_dev <- max(abs(cond_ok$rel - 1))
+no_weight_years <- setdiff(seq(min(cond$year), max(sz$year)), cond$year)
+thin_years <- cond$year[cond$thin]
+fig_dist <- save_fig(plot_length_dist_year(dist, threshold = over_cm, base_size = base_size) + deck_theme(base_size) +
+                       ggplot2::theme(legend.position = "right", legend.key.height = ggplot2::unit(2.5, "lines")),
+                     "length-dist-year", 14.5, 6.4)
+fig_ml <- save_fig(plot_mean_length_year(ml_all, ml_one, main_series, threshold = over_cm) + deck_theme(base_size) +
+                     ggplot2::theme(legend.position = "bottom"),
+                   "mean-length-year", 14.5, 6.4)
+fig_cond <- save_fig(plot_condition_year(cond) + deck_theme(base_size) + ggplot2::theme(legend.position = "bottom"),
+                     "condition-year", 14.5, 6.4)
 ```
 
 ## {#title-slide .title-slide}
@@ -202,7 +235,7 @@ fig_shape <- save_fig(fig_shape, "shape-difference", 14.5, 6)
 **0:20.** Answers to the four reviewer questions on tow length from the data meeting. The analyses are in the data document (tow distance, duration and speed) and the sensitivity section of the model report.
 :::
 
-## The questions ask whether tow length could bias the index trend {#questions .conclusion-cards}
+## The questions concern tow length and the size of ling over time {#questions .conclusion-cards}
 
 :::: {.conclusion-cards-grid}
 ::: {.conclusion-card}
@@ -235,6 +268,14 @@ Distance filter
 :::
 
 What happens with a 0.5 instead of a `r dist_range[1]` nmi minimum?
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Size over time
+:::
+
+Size distribution, mean length and condition per year
 :::
 ::::
 
@@ -337,6 +378,30 @@ Shape difference · smooth of distance: `r fmt_pct1(chg_ds$shape_diff)` · ≥ 0
 **1:30.** Refitted indices (orange) against the final-model index (black), each divided by its mean; bands: 95 % confidence intervals, which overlap in all years. The shape difference with the smooth of distance is `r fmt_pct1(chg_ds$shape_diff)`, largest in `r chg_ds$year_max`; the years around the winter survey's move to 15-minute tows in 2011 are slightly lower. The 0.5 nmi limit removes `r n_fmt(sens_md$removed)` hauls, only `r n_fmt(sens_md$removed_positive)` of them with ling, and gives a shape difference of `r fmt_pct1(chg_md$shape_diff)`, largest in `r chg_md$year_max`. The other sensitivity refits of the report give shape differences of `r fmt_pct1(other_range[1])`–`r fmt_pct1(other_range[2])`. A shape difference below about 5 % is small against the standard error of the annual index.
 :::
 
+## Since `r size_from`, `r fmt_range(fish_recent$share)` of the measured ling are of fishable size {#size-dist .full-figure}
+
+![](`r fig_dist`){width="100%" fig-alt="Heatmap of the raised share of ling in 5 cm length bins by year, with the fishable length as a dashed line."}
+
+::: {.notes}
+**1:00.** Question from the reviewers after the tusk talk, asked for both species. Share of the measured ling in each 5 cm length bin, raised by the subsampling factor of each haul; years with fewer than 10 measured fish are left out. Dashed line: the fishable length, `r over_cm` cm. Few ling are measured: `r min(fish_n$n[fish_n$year >= size_from])`–`r max(fish_n$n[fish_n$year >= size_from])` fish a year since `r size_from`, so the distributions are noisy. The share at or above `r over_cm` cm ranged from `r fmt_pct(min(fish_recent$share))` (`r fish_recent$year[which.min(fish_recent$share)]`) to `r fmt_pct(max(fish_recent$share))` (`r fish_recent$year[which.max(fish_recent$share)]`).
+:::
+
+## Mean length has stayed within `r fmt_range(ml_recent$mean, fmt_cm)` since `r size_from` {#mean-length .full-figure}
+
+![](`r fig_ml`){width="100%" fig-alt="Raised mean length of ling by year with 95 percent bootstrap intervals, for all cruise series and for the series with most measured ling."}
+
+::: {.notes}
+**1:00.** Raised mean length per year with 95 % intervals from a bootstrap that resamples hauls within years. Blue: all cruise series; orange: `r main_series`, the series with most measured ling. Dashed line: the fishable length. The linear trend since `r size_from` is `r sprintf("%+.1f", ml_slope)` cm per decade; the intervals are wide because few ling are caught.
+:::
+
+## Weight at length has varied by at most `r fmt_pct(cond_dev)` from the average {#condition .full-figure}
+
+![](`r fig_cond`){width="100%" fig-alt="Relative condition of ling by year with 95 percent bootstrap intervals; years with fewer than 20 weighed fish shown as open symbols."}
+
+::: {.notes}
+**1:00.** Relative condition: the year effects of log(weight) = a + b log(length) + year, fitted to all weighed ling after removing the length–weight outliers, centred and back-transformed, so 1 is the average weight at a given length. Bars: 95 % intervals from a bootstrap of hauls within years. Open symbols: fewer than 20 weighed fish (`r paste(thin_years, collapse = ", ")`); the range in the title uses the other years. Common exponent b = `r sprintf("%.2f", attr(cond, "b"))`; Fulton's K is not used because b differs from 3. `r if (length(no_weight_years)) paste0("No weights were recorded in ", paste(no_weight_years, collapse = ", "), ".") else ""`
+:::
+
 ## The `r dist_range[1]` nmi limit stays; s(distance) enters the model selection {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
 
 :::: {.conclusion-cards-grid}
@@ -371,6 +436,14 @@ Next
 
 s(distance) is a candidate in the selection rerun; tusk shape differences `r fmt_pct1(tusk_ds)` and `r fmt_pct1(tusk_md)`
 :::
+
+::: {.conclusion-card}
+::: {.card-title}
+Size
+:::
+
+Mean length `r fmt_range(ml_recent$mean, fmt_cm)` since `r size_from`; condition within `r fmt_pct(cond_dev)`
+:::
 ::::
 
 ::: {.small-note}
@@ -382,5 +455,5 @@ The slides were made with [Quarto](https://quarto.org/) using [wise-presentation
 :::
 
 ::: {.notes}
-**1:00.** Tow speed is stable, so tow distance and duration carry the same information, and the swept-area offset already scales the catch by the distance. A small departure from proportionality remains (long tows encounter ling less often than expected), but the distance smooth and the 0.5 nmi limit give shape differences of only `r fmt_pct1(chg_ds$shape_diff)` and `r fmt_pct1(chg_md$shape_diff)`, so the `r dist_range[1]` nmi limit is kept, which also keeps `r n_fmt(sens_md$removed)` hauls. To keep the selection consistent, the fixed-effect stage of the model selection now starts from a full model that includes the distance smooth (with a linear log-distance alternative); the selection is being rerun and will pick the smooth or drop it by cross-validation. For tusk the same tests give shape differences of `r fmt_pct1(tusk_ds)` (distance smooth) and `r fmt_pct1(tusk_md)` (0.5 nmi limit; refits converge but do not pass all sanity checks, as most tusk sensitivity refits).
+**1:00.** Tow speed is stable, so tow distance and duration carry the same information, and the swept-area offset already scales the catch by the distance. A small departure from proportionality remains (long tows encounter ling less often than expected), but the distance smooth and the 0.5 nmi limit give shape differences of only `r fmt_pct1(chg_ds$shape_diff)` and `r fmt_pct1(chg_md$shape_diff)`, so the `r dist_range[1]` nmi limit is kept, which also keeps `r n_fmt(sens_md$removed)` hauls. To keep the selection consistent, the fixed-effect stage of the model selection now starts from a full model that includes the distance smooth (with a linear log-distance alternative); the selection is being rerun and will pick the smooth or drop it by cross-validation. For tusk the same tests give shape differences of `r fmt_pct1(tusk_ds)` (distance smooth) and `r fmt_pct1(tusk_md)` (0.5 nmi limit; refits converge but do not pass all sanity checks, as most tusk sensitivity refits). Ling size: mean length `r fmt_range(ml_recent$mean, fmt_cm)` since `r size_from` (trend `r sprintf('%+.1f', ml_slope)` cm per decade, from few fish) and weight at length within `r fmt_pct(cond_dev)` of the average.
 :::

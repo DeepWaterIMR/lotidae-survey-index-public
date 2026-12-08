@@ -32,3 +32,4 @@ One line per memory file. Read this first; open the files you need. See
 - [presentations.md](presentations.md) — benchmark decks: figures pulled from the rendered HTMLs by label, no hand-typed results; refresh steps; landings-by-area script; locale pitfalls.
 - [tow-length-review-2026-12.md](tow-length-review-2026-12.md) — reviewers' tow speed/duration/0.5 nmi questions: new data figures, s(distance) and 0.5 nmi sensitivities; distance not duration.
 - [public-mirror.md](public-mirror.md) — public GitHub repo = filtered downstream mirror (tools/public-mirror/sync-public.sh); "sync public" workflow, audit, no force-push.
+- [reviewer-size-fishable-2026-12.md](reviewer-size-fishable-2026-12.md) — reviewer follow-up after the tusk talk: size over time (both species); tusk fishable rise 2024–25 vs coastal survey moving to Nov–Dec + month effect.

@@ -1,0 +1,411 @@
+---
+format:
+  revealjs:
+    theme:
+      - default
+      - assets/theme.scss
+    width: 1600
+    height: 900
+    center: false
+    slide-number: c/t
+    hash: true
+    menu: true
+    progress: true
+    controls: true
+    transition: fade
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+params:
+  config_file: "presentation.yml"
+  project_root: "."
+  install_missing_packages: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Every number and figure of this deck is computed from the compiled tusk data and length data
+# (data/output/tusk/), the report caches (data/output/tusk/report/, through
+# ../R/model_deck_inputs.R with the report stamp check) and the leave-one-out caches
+# fishable-drivers-cruise.rds and fishable-drivers-haul.rds (R/report/run_fishable_drivers.R on
+# Eucleia). After a model or data change: rerun the report and the driver refits, copy the
+# caches here, rerender this deck.
+index_species <- "tusk"
+source("../R/deck_inputs.R")
+source("../R/model_deck_inputs.R")
+source("../R/fishable_driver_inputs.R")
+source(file.path(deck_root, "R", "size_functions.R"))
+source("R/presentation_helpers.R")
+
+knitr::opts_chunk$set(dev = "png", dev.args = list(bg = "transparent"), dpi = 96, fig.retina = 1)
+dir.create("assets/generated", recursive = TRUE, showWarnings = FALSE)
+pcfg <- read_presentation_config(params$config_file, params$project_root)
+
+conclusion_background_file <- "assets/generated/conclusion-background.png"
+grDevices::png(conclusion_background_file, width = 2000, height = 540, bg = "transparent")
+graphics::par(mar = rep(0, 4))
+graphics::plot.new()
+graphics::plot.window(xlim = c(0, 1), ylim = c(0, 1), xaxs = "i", yaxs = "i")
+conclusion_x <- seq(0, 1, length.out = 200)
+graphics::polygon(c(conclusion_x, 1, 0), c(0.22 + 0.06 * sin(conclusion_x * 5 * pi), 0, 0), col = "#dcecef", border = NA)
+graphics::lines(conclusion_x, 0.22 + 0.06 * sin(conclusion_x * 5 * pi), col = "#449bcf", lwd = 6)
+grDevices::dev.off()
+
+base_size <- 22
+fmt_pct <- function(x) paste0(round(100 * x), " %")
+fmt_range <- function(x, f = fmt_pct) paste0(sub(" [^ ]+$", "", f(min(x))), "\u2013", f(max(x)))
+over_cm <- cfg$OVER_CM
+
+# Size ------------------------------------------------------------------------------------
+comp <- load_compiled()
+sz <- size_data(comp$lengths, comp$dt)
+size_from <- max(sz$year) - 9L
+dist <- length_dist_by_year(sz, bin = 5)
+fish_share <- sz |>
+  dplyr::filter(dplyr::n() >= 10, .by = "year") |>
+  dplyr::summarise(share = sum(raising[length_cm >= over_cm]) / sum(raising), .by = "year") |>
+  dplyr::arrange(year)
+fish_recent <- dplyr::filter(fish_share, year >= size_from)
+ml_all <- mean_length_by_year(sz)
+ml_cs <- mean_length_by_year(sz, series = "CoastalS")
+ml_recent <- dplyr::filter(ml_all, year >= size_from)
+ml_slope <- 10 * unname(stats::coef(stats::lm(mean ~ year, ml_recent))[2])
+ml_slope_cs <- 10 * unname(stats::coef(stats::lm(mean ~ year, dplyr::filter(ml_cs, year >= size_from)))[2])
+cond <- condition_by_year(sz, outlier_sd = comp$meta$lw_outlier_sd %||% 4)
+cond_ok <- dplyr::filter(cond, !thin)
+cond_dev <- max(abs(cond_ok$rel - 1))
+no_weight_years <- setdiff(seq(min(cond$year), max(sz$year)), cond$year)
+fulton <- sz |>
+  dplyr::filter(!is.na(weight_kg), weight_kg > 0) |>
+  dplyr::summarise(k = mean(100 * 1000 * weight_kg / length_cm^3), .by = "year")
+
+fig_dist <- save_fig(plot_length_dist_year(dist, threshold = over_cm, base_size = base_size) + deck_theme(base_size) +
+                       ggplot2::theme(legend.position = "right", legend.key.height = ggplot2::unit(2.5, "lines")),
+                     "length-dist-year", 14.5, 6.4)
+fig_ml <- save_fig(plot_mean_length_year(ml_all, ml_cs, "Coastal survey", threshold = over_cm) + deck_theme(base_size) +
+                     ggplot2::theme(legend.position = "bottom"),
+                   "mean-length-year", 14.5, 6.4)
+fig_cond <- save_fig(plot_condition_year(cond) + deck_theme(base_size) + ggplot2::theme(legend.position = "bottom"),
+                     "condition-year", 14.5, 6.4)
+
+# Fishable rise ---------------------------------------------------------------------------
+per <- driver_periods()
+yr_txt <- function(y) paste0(min(y), "\u2013", max(y))
+tab <- driver_index_tab()
+rise_of <- function(p) { x <- dplyr::filter(tab, product == p); period_rise(x$year, x$est, per) }
+rise_f <- rise_of("Fishable")
+rise_t <- rise_of("Total")
+share_tab <- tidyr::pivot_wider(dplyr::select(tab, year, product, est), names_from = "product", values_from = "est") |>
+  dplyr::mutate(share = Fishable / Total)
+share_base <- mean(share_tab$share[share_tab$year %in% per$base])
+share_recent <- mean(share_tab$share[share_tab$year %in% per$recent])
+share_range_base <- range(share_tab$share[share_tab$year %in% per$base])
+fig_index <- save_fig(plot_driver_indices(tab, per, from = 2005, base_size = base_size), "fishable-total-index", 14.5, 6.6)
+
+cr <- driver_cell_ratio(per)
+cr_q <- stats::quantile(cr$ratio, c(0.1, 0.9))
+cr_up <- mean(cr$ratio > 1)
+fig_map <- save_fig(plot_driver_ratio_map(cr, base_size), "fishable-ratio-map", 9, 6.6)
+hauls <- driver_hauls()
+reg_obs <- driver_region_obs(hauls, from = 2010)
+fig_reg <- save_fig(plot_driver_region_obs(reg_obs, per, base_size), "fishable-region-obs", 14.5, 6.4)
+reg_haul_ratio <- reg_obs |>
+  dplyr::mutate(period = dplyr::case_when(year %in% per$recent ~ "recent", year %in% per$base ~ "base")) |>
+  dplyr::filter(!is.na(period)) |>
+  dplyr::summarise(hauls = mean(hauls), mean = mean(mean), .by = c("region", "period")) |>
+  tidyr::pivot_wider(names_from = "period", values_from = c("hauls", "mean"))
+
+cs <- driver_cruise_shares(hauls, from = 2010)
+fig_cruise <- save_fig(plot_driver_cruise_shares(cs, base_size), "fishable-cruise-shares", 14.5, 6.4)
+cs_series <- dplyr::summarise(cs, share = sum(share), cruises = dplyr::n(), .by = c("year", "cruiseseries"))
+coastal_share <- dplyr::filter(cs_series, cruiseseries == "CoastalS")
+coastal_recent <- coastal_share$share[match(per$recent, coastal_share$year)]
+coastal_base <- coastal_share$share[coastal_share$year %in% per$base]
+coastal_cruises_base <- coastal_share$cruises[coastal_share$year %in% per$base]
+coastal_cruises_recent <- coastal_share$cruises[coastal_share$year %in% per$recent]
+other_recent <- dplyr::filter(cs, year %in% per$recent, cruiseseries == "Other") |> dplyr::slice_max(share, n = 1)
+th <- driver_top_hauls(hauls, from = 2010)
+fig_top <- save_fig(plot_driver_top_hauls(th, per, base_size), "fishable-top-hauls", 14.5, 6.4)
+top5 <- dplyr::filter(th, what == "Five largest hauls")
+top5_recent <- top5$share[match(per$recent, top5$year)]
+top5_before <- range(top5$share[!top5$year %in% per$recent])
+
+# Leave-one-out refits (Eucleia) ----------------------------------------------------------
+lo_cruise <- driver_leave_out("cruise", per)
+lo_haul <- driver_leave_out("haul", per)
+rise_full <- attr(lo_cruise$rise, "full")
+rise_lo <- c(lo_cruise$rise$rise, lo_haul$rise$rise)
+lo_min <- dplyr::bind_rows(lo_cruise$rise, lo_haul$rise) |> dplyr::slice_min(rise, n = 1)
+n_fail <- sum(!c(lo_cruise$rise$all_ok, lo_haul$rise$all_ok) %in% TRUE)
+cruise_label <- function(id, year, share) paste0(id, " (", fmt_pct(share), ")")
+haul_label <- function(id, year, share) {
+  cr_of <- hauls$cruise_id[match(id, hauls$haul_id)]
+  paste0(sub(" [0-9]+$", "", cr_of), " ", year, ", haul ", sub(".*_", "", id), " (", fmt_pct(share), ")")
+}
+fig_lo_cruise <- save_fig(plot_driver_leave_out(lo_cruise, per, cruise_label, base_size), "fishable-lo-cruise", 14.5, 6.2)
+fig_lo_haul <- save_fig(plot_driver_leave_out(lo_haul, per, haul_label, base_size), "fishable-lo-haul", 14.5, 6.2)
+
+# Survey timing and the month effect -------------------------------------------------------
+ref_month <- as.integer(as.character(unique(rep_grid$fmonth)))
+mm <- driver_month_mix(hauls, series = "CoastalS", from = 2010)
+late <- dplyr::summarise(mm, late = sum(share[month %in% c("Nov", "Dec")]), .by = "year")
+late_recent <- late$late[match(per$recent, late$year)]
+late_base <- late$late[late$year %in% per$base]
+fig_month_mix <- save_fig(plot_driver_month_mix(mm, base_size), "coastal-month-mix", 14.5, 6.2)
+fig_month_map <- save_fig(plot_driver_month_map(hauls, per, base_size = base_size), "coastal-month-map", 14.5, 6.2)
+me <- dplyr::bind_rows(dplyr::mutate(driver_month_effect(total_label, ref_month), product = "Total"),
+                       dplyr::mutate(driver_month_effect(fishable_label, ref_month), product = "Fishable")) |>
+  dplyr::mutate(product = factor(product, c("Total", "Fishable")))
+me_late <- dplyr::filter(me, product == "Fishable", month %in% c("Nov", "Dec"))
+fig_month_eff <- save_fig(plot_driver_month_effect(me, ref_month, base_size), "month-effect", 14.5, 6.2)
+mr <- driver_month_refits(per)
+mr_rise <- attr(mr, "rise")
+mr_fits <- attr(mr, "fits")
+rise_nm <- function(p) mr_rise$rise[mr_rise$product == p & mr_rise$model == "Without month"]
+rise_f_nm <- rise_nm("Fishable")
+rise_t_nm <- rise_nm("Total")
+month_share_of_rise <- 1 - log(rise_f_nm) / log(rise_f)
+nb <- function(x) gsub(" %", "\u00a0%", x, fixed = TRUE)
+fig_month_refit <- save_fig(plot_driver_month_refits(mr, per, from = 2005, base_size = base_size), "month-refits", 14.5, 6.2)
+coast_regions <- reg_haul_ratio |> dplyr::filter(grepl("Coast", region))
+regions_down <- as.character(reg_haul_ratio$region[reg_haul_ratio$mean_recent < reg_haul_ratio$mean_base])
+```
+
+## {#title-slide .title-slide}
+
+::: {.title-art}
+![](`r fig_dist`){fig-alt="Length distribution of tusk by year with the fishable length."}
+:::
+
+::: {.title-kicker}
+`r pcfg$project$meeting`
+:::
+
+::: {.title-heading}
+`r pcfg$project$title`
+:::
+
+::: {.title-subtitle}
+`r pcfg$project$subtitle`
+:::
+
+::: {.title-footer style="margin-top: 1.6rem;"}
+::: {.title-logo-wrap}
+<img src="assets/HI_logo_farger_engelsk.png" class="title-logo" alt="Institute of Marine Research logo" />
+:::
+
+::: {.title-meta}
+`r paste(pcfg$project$authors, collapse = ", ")`
+
+`r pcfg$project$organisation`
+
+`r pcfg$project$date`
+:::
+:::
+
+::: {.notes}
+**0:20.** Answers to the two reviewer questions from the tusk talk: the size of tusk over time, and what drives the rise of the fishable index in the last two years.
+:::
+
+## The questions concern tusk size and the `r yr_txt(per$recent)` fishable rise {#questions .conclusion-cards}
+
+:::: {.conclusion-cards-grid}
+::: {.conclusion-card}
+::: {.card-title}
+Size over time
+:::
+
+Size distribution, mean length and condition per year
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Fishable rise `r yr_txt(per$recent)`
+:::
+
+A distribution shift? Single hauls?
+:::
+::::
+
+::: {.notes}
+**0:30.** The fishable index is the biomass of tusk of at least `r over_cm` cm: for each haul, the share of the catch weight in fish of that size is computed from the measured lengths, and the model is fitted to the fishable catch. A rise of the fishable index can come from more tusk, from bigger tusk, from a change in where the survey fished, or from a few large catches. The size slides come first because they bear on the second question.
+:::
+
+## Since `r size_from`, `r fmt_range(fish_recent$share)` of the measured tusk are of fishable size {#size-dist .full-figure}
+
+![](`r fig_dist`){width="100%" fig-alt="Heatmap of the raised share of tusk in 5 cm length bins by year, with the fishable length as a dashed line."}
+
+::: {.notes}
+**1:00.** Share of the measured tusk in each 5 cm length bin, raised by the subsampling factor of each haul (the fish each measured fish represents); years with fewer than 10 measured fish are left out. Dashed line: the fishable length, `r over_cm` cm. The share at or above `r over_cm` cm ranged from `r fmt_pct(min(fish_recent$share))` (`r fish_recent$year[which.min(fish_recent$share)]`) to `r fmt_pct(max(fish_recent$share))` (`r fish_recent$year[which.max(fish_recent$share)]`) since `r size_from`. The mix of cruise series changes between years, and the series fish different depths and areas, so part of the year-to-year variation is the sampling, not the stock; the next slide separates the coastal survey.
+:::
+
+## Mean length has stayed within `r fmt_range(ml_recent$mean, function(x) paste0(round(x), " cm"))` since `r size_from` {#mean-length .full-figure}
+
+![](`r fig_ml`){width="100%" fig-alt="Raised mean length of tusk by year with 95 percent bootstrap intervals, for all cruise series and for the coastal survey."}
+
+::: {.notes}
+**1:00.** Raised mean length per year with 95 % intervals from a bootstrap that resamples hauls within years (fish of one haul are not independent). Blue: all cruise series; orange: the coastal survey alone, which samples most of the tusk. Dashed line: the fishable length. Since `r size_from` the linear trend is `r sprintf("%+.1f", ml_slope)` cm per decade for all series and `r sprintf("%+.1f", ml_slope_cs)` cm per decade for the coastal survey. The intervals widen in years with few measured fish.
+:::
+
+## Weight at length has varied by at most `r fmt_pct(cond_dev)` from the average {#condition .full-figure}
+
+![](`r fig_cond`){width="100%" fig-alt="Relative condition of tusk by year with 95 percent bootstrap intervals; years with fewer than 20 weighed fish shown as open symbols."}
+
+::: {.notes}
+**1:00.** Relative condition: the year effects of log(weight) = a + b log(length) + year, fitted to all weighed tusk after removing the length–weight outliers (as in the compiled data), centred on their mean and back-transformed, so 1 is the average weight of a tusk of a given length. Bars: 95 % intervals from a bootstrap of hauls within years. Open symbols: fewer than 20 weighed fish. The common exponent is b = `r sprintf("%.2f", attr(cond, "b"))`. Fulton's K (100 W / L³) is not used because b differs from 3, so K changes with the size composition even when the weight at length does not; for reference, its yearly mean ranges `r sprintf("%.2f", min(fulton$k))`–`r sprintf("%.2f", max(fulton$k))`. `r if (length(no_weight_years)) paste0("No weights were recorded in ", paste(no_weight_years, collapse = ", "), ".") else ""`
+:::
+
+## The fishable index rose `r fmt_pct(rise_f - 1)` with the total index (`r fmt_pct(rise_t - 1)`) {#index-rise .full-figure}
+
+![](`r fig_index`){width="100%" fig-alt="Total and fishable tusk index with 95 percent confidence intervals since 2005, and the fishable share of the total index; the last two years shaded."}
+
+::: {.takeaway}
+Fishable share `r fmt_pct(share_base)` in `r yr_txt(per$base)` · `r fmt_pct(share_recent)` in `r yr_txt(per$recent)`
+:::
+
+::: {.notes}
+**1:00.** Top: total and fishable index (plug-in estimates of the final model, thousand tonnes) with 95 % confidence intervals. Bottom: fishable index divided by the total index. The rise is the mean of `r yr_txt(per$recent)` over the mean of `r yr_txt(per$base)`: `r fmt_pct(rise_f - 1)` for the fishable and `r fmt_pct(rise_t - 1)` for the total index. The fishable share was `r fmt_range(share_range_base)` in `r yr_txt(per$base)`, so the rise comes from more tusk, not from bigger tusk, which agrees with the size slides. The two products are fitted separately; the share is the ratio of the two indices, not a model output.
+:::
+
+## Model density rose everywhere; observed fell in `r paste(regions_down, collapse = ' and ')` {#where .figure-tabs}
+
+::: {.panel-tabset}
+### Ratio map
+
+![](`r fig_map`){height="600px" fig-alt="Map of the ratio of mean predicted fishable density in the last two years to the five years before, coloured around the overall ratio."}
+
+### Observed by region
+
+![](`r fig_reg`){height="600px" fig-alt="Mean observed fishable density per haul by assessment region and year; point size gives the number of hauls; the last two years in orange."}
+:::
+
+::: {.notes}
+**1:30.** Ratio map: mean predicted fishable density per grid cell in `r yr_txt(per$recent)` divided by the mean in `r yr_txt(per$base)`; white is the overall ratio (`r sprintf("%.2f", attr(cr, "overall"))`), orange a larger and blue a smaller rise. `r fmt_pct(cr_up)` of the cells rose, and 80 % of them by a factor of `r sprintf("%.2f", cr_q[1])`–`r sprintf("%.2f", cr_q[2])`. The model's year effect raises all cells alike, so the colours show only the spatiotemporal fields, which vary the rise little. Observed by region: mean fishable density of the hauls by assessment region (the four with most tusk; free y-axes), independent of the model; point size is the number of hauls; orange: `r yr_txt(per$recent)`. `r paste0(reg_haul_ratio$region, ": ", round(reg_haul_ratio$mean_base), " to ", round(reg_haul_ratio$mean_recent), " kg/nmi² with ", round(reg_haul_ratio$hauls_base), " and ", round(reg_haul_ratio$hauls_recent), " hauls a year", collapse = "; ")`. The observed means rise less than the model index and fall in `r paste(regions_down, collapse = " and ")`, so the model rise is not a plain rise of the catches everywhere; the next slides trace the difference to the timing of the coastal survey.
+:::
+
+## The five largest hauls hold `r fmt_pct(top5_recent[1])` and `r fmt_pct(top5_recent[2])` of the fishable density {#cruises-hauls .figure-tabs}
+
+::: {.panel-tabset}
+### Cruises
+
+![](`r fig_cruise`){height="600px" fig-alt="Share of each year's summed fishable density by cruise, coloured by cruise series."}
+
+### Largest hauls
+
+![](`r fig_top`){height="600px" fig-alt="Share of each year's summed fishable density in the largest haul and in the five largest hauls."}
+:::
+
+::: {.takeaway}
+Five largest hauls: `r fmt_pct(top5_recent[1])` in `r per$recent[1]`, `r fmt_pct(top5_recent[2])` in `r per$recent[2]` · `r fmt_range(top5_before)` in the other years since 2010
+:::
+
+::: {.notes}
+**1:30.** Shares of the summed fishable density (catch per swept area) of each year. Cruises: one bar segment per cruise, coloured by series. The coastal survey holds `r fmt_pct(coastal_recent[1])` and `r fmt_pct(coastal_recent[2])` in `r per$recent[1]` and `r per$recent[2]`, against `r fmt_range(coastal_base)` in `r yr_txt(per$base)`; it was run by `r paste(unique(coastal_cruises_recent), collapse = "/")` cruise(s) a year in `r yr_txt(per$recent)` against `r paste(unique(coastal_cruises_base), collapse = "/")` before. `r if (nrow(other_recent)) paste0("The largest unassigned cruise (Other) is ", other_recent$cruise_id, " with ", fmt_pct(other_recent$share), " of ", other_recent$year, ".") else ""` Largest hauls: the share of the year's fishable density in its largest haul and its five largest hauls; in `r yr_txt(per$recent)` they are within the range of the other years, so no single catch stands out.
+:::
+
+## Without any one cruise or haul the index still rises `r fmt_pct(min(rise_lo) - 1)` or more {#leave-out .figure-tabs}
+
+::: {.panel-tabset}
+### Cruises
+
+![](`r fig_lo_cruise`){height="600px" fig-alt="Rise of the fishable index with each cruise of the last two years left out, against the rise of the final index."}
+
+### Hauls
+
+![](`r fig_lo_haul`){height="600px" fig-alt="Rise of the fishable index with each of the largest hauls of the last two years left out, against the rise of the final index."}
+:::
+
+::: {.takeaway}
+Rise of the final index `r fmt_pct(rise_full - 1)` · without one unit `r fmt_range(rise_lo - 1)`
+:::
+
+::: {.notes}
+**1:30.** Each point is a refit of the final fishable model (same mesh) without one cruise or one haul of `r yr_txt(per$recent)`; the label gives its share of that year's fishable density. Cruises: all with at least 2 % of a year's fishable density (`r nrow(lo_cruise$rise)`); hauls: the five largest of each year (`r nrow(lo_haul$rise)`). Black line: the rise of the final index (`r fmt_pct(rise_full - 1)`); dashed: no rise. The smallest rise, `r fmt_pct(lo_min$rise - 1)`, is without `r lo_min$id`. `r if (n_fail) paste0(n_fail, " refit(s) do not pass all sanity checks (open symbols), as most tusk sensitivity refits.") else "All refits pass the sanity checks."`
+:::
+
+## In `r yr_txt(per$recent)` the coastal survey fished `r fmt_range(late_recent)` of hauls in Nov–Dec {#timing .figure-tabs}
+
+::: {.panel-tabset}
+### Hauls by month
+
+![](`r fig_month_mix`){height="600px" fig-alt="Coastal-survey hauls by year and month."}
+
+### Where
+
+![](`r fig_month_map`){height="600px" fig-alt="Maps of the coastal-survey hauls in the base years and the last two years, coloured by month."}
+
+### Month effect
+
+![](`r fig_month_eff`){height="600px" fig-alt="Estimated month effect on the catch relative to October, for the total and the fishable model."}
+:::
+
+::: {.takeaway}
+`r fmt_range(late_base)` in `r yr_txt(per$base)` · the model scales a November catch by `r sprintf("%.2f", 1 / me_late$mult[me_late$month == "Nov"])` to October
+:::
+
+::: {.notes}
+**1:30.** Hauls by month: the coastal survey ran with one vessel in `r yr_txt(per$recent)` and moved the stations around Lofoten and Vesterålen, fished in October before, to November, and the southern stations to December. Where: coastal-survey hauls in `r yr_txt(per$base)` and `r yr_txt(per$recent)` by month. Month effect: the final models contain a month factor (fmonth) and the index is predicted for October; the bars show the estimated catch in each month relative to October (sum of the month coefficients of the two components of the Poisson-link delta model; the June value rests on few hauls). A November catch is `r fmt_pct(me_late$mult[me_late$month == "Nov"])` and a December catch `r fmt_pct(me_late$mult[me_late$month == "Dec"])` of an October catch in the fishable model. The month effect was estimated mainly from earlier years, when the November stations were in the south, where tusk are fewer; the spatial field should take that up, but the contrast between months is confounded with the contrast between areas. When the survey moved northern stations to November, their catches were therefore scaled up.
+:::
+
+## Without the month effect the fishable rise is `r fmt_pct(rise_f_nm - 1)`, not `r fmt_pct(rise_f - 1)` {#month-refit .full-figure}
+
+![](`r fig_month_refit`){width="100%" fig-alt="Total and fishable index of the final model and of a refit without the month effect, each divided by its mean."}
+
+::: {.takeaway}
+Total index: `r fmt_pct(rise_t_nm - 1)` instead of `r fmt_pct(rise_t - 1)` · ΔAIC without month: `r paste0(mr_fits$product, " ", sprintf("%+.0f", mr_fits$delta_aic), collapse = ", ")`
+:::
+
+::: {.notes}
+**1:30.** Refits of the total and the fishable model without the month factor, same data and mesh, each index divided by its mean (shaded: `r yr_txt(per$recent)`). The rise of the fishable index from `r yr_txt(per$base)` to `r yr_txt(per$recent)` falls from `r fmt_pct(rise_f - 1)` to `r fmt_pct(rise_f_nm - 1)`, so about `r fmt_pct(month_share_of_rise)` of the rise (on the log scale) depends on the month correction of the later stations. The AIC differences (refit minus final model; positive = month effect supported) are `r paste0(mr_fits$product, " ", sprintf("%+.1f", mr_fits$delta_aic), collapse = ", ")`. `r if (all(mr_fits$all_ok %in% TRUE)) "Both refits pass the sanity checks." else paste0("The ", tolower(paste(mr_fits$product[!mr_fits$all_ok %in% TRUE], collapse = " and ")), " refit does not pass all sanity checks, as most tusk sensitivity refits; its index is shown for comparison only.")` The month effect is a fixed property of the model, so the problem is that it is estimated from a contrast that changed with the survey's timetable. Options for the final model: drop the month factor, let the month effect differ by survey or region, or model the coastal survey's season with a smooth of the day of the year. These go to the model selection rerun.
+:::
+
+## Tusk size is stable; the month effect carries `r fmt_pct(month_share_of_rise)` of the rise {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
+
+:::: {.conclusion-cards-grid}
+::: {.conclusion-card}
+::: {.card-title}
+Size
+:::
+
+Mean length `r nb(fmt_range(ml_recent$mean, function(x) paste0(round(x), " cm")))` and `r nb(fmt_range(fish_recent$share))` fishable since `r size_from`
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Condition
+:::
+
+Weight at length within `r nb(fmt_pct(cond_dev))` of the average
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Rise
+:::
+
+Fishable `r nb(fmt_pct(rise_f - 1))`, total `r nb(fmt_pct(rise_t - 1))`; `r nb(fmt_range(rise_lo - 1))` without any one cruise or haul
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Survey timing
+:::
+
+Without the month effect the fishable rise is `r nb(fmt_pct(rise_f_nm - 1))`; to model selection
+:::
+::::
+
+::: {.small-note}
+Documents: `r doc_link("data")` · `r doc_link("report")`
+:::
+
+::: {.credit-note}
+The slides were made with [Quarto](https://quarto.org/) using [wise-presentations](https://deepwaterimr.github.io/wise-presentations/) and `r pcfg$project$ai_model`.
+:::
+
+::: {.notes}
+**1:00.** The size of tusk shows no trend over the last ten years, and its weight at length varies little, so the rise of the fishable index in `r yr_txt(per$recent)` is not a change in size: it has the size of the rise of the total index (`r fmt_pct(rise_f - 1)` and `r fmt_pct(rise_t - 1)`). It does not rest on single catches: without any one cruise or any of the largest hauls the index still rises `r fmt_range(rise_lo - 1)`. Part of it is a change in survey timing rather than in the stock: the coastal survey fished its northern stations in November–December in `r yr_txt(per$recent)`, and the month effect scales those catches up to October. Without the month effect the rise is `r fmt_pct(rise_f_nm - 1)` for the fishable and `r fmt_pct(rise_t_nm - 1)` for the total index, so about `r fmt_pct(month_share_of_rise)` of the fishable rise (log scale) comes from the month correction. AIC supports the month effect, but it is estimated from a month contrast that is confounded with area; how to model it (drop it, let it differ by survey or region, or use a smooth of the day of the year) goes to the model selection rerun. The rest of the rise remains in all variants.
+:::
