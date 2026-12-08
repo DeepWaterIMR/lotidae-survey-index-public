@@ -1,0 +1,14 @@
+table_class,column,class,tzone
+tbl_df/tbl/data.frame,missionid,character,NA
+tbl_df/tbl/data.frame,serialnumber,integer,NA
+tbl_df/tbl/data.frame,catchsampleid,integer,NA
+tbl_df/tbl/data.frame,catchcount,integer,NA
+tbl_df/tbl/data.frame,lengthsamplecount,integer,NA
+tbl_df/tbl/data.frame,length,numeric,NA
+tbl_df/tbl/data.frame,individualweight,numeric,NA
+tbl_df/tbl/data.frame,sex,character,NA
+tbl_df/tbl/data.frame,maturationstage,character,NA
+tbl_df/tbl/data.frame,haul_id,character,NA
+tbl_df/tbl/data.frame,length_cm,numeric,NA
+tbl_df/tbl/data.frame,weight_kg,numeric,NA
+tbl_df/tbl/data.frame,raising,numeric,NA

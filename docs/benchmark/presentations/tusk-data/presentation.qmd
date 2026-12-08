@@ -1,0 +1,553 @@
+---
+format:
+  revealjs:
+    theme:
+      - default
+      - assets/theme.scss
+    width: 1600
+    height: 900
+    center: false
+    slide-number: c/t
+    hash: true
+    menu: true
+    progress: true
+    controls: true
+    transition: fade
+    embed-resources: true
+    include-after-body: assets/qa-fragments.html
+execute:
+  echo: false
+  warning: false
+  message: false
+params:
+  config_file: "presentation.yml"
+  project_root: "."
+  install_missing_packages: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Every number, figure and result title of this deck is computed here or below from
+# config.yaml, data/output/<species>/ and the rendered HTML documents (../R/deck_inputs.R).
+# Rerun the documents, then rerender this deck. Render on the laptop: the fishable-length
+# slide reads the confidential reference-fleet lengths from the Biotic database.
+index_species <- "tusk"
+source("../R/deck_inputs.R")
+source("R/presentation_helpers.R")
+
+knitr::opts_chunk$set(dev = "png", dev.args = list(bg = "transparent"), dpi = 96, fig.retina = 1)
+dir.create("assets/generated", recursive = TRUE, showWarnings = FALSE)
+
+# Presentation metadata (presentation.yml); `cfg` is the project configuration.
+pcfg <- read_presentation_config(params$config_file, params$project_root)
+
+conclusion_background_file <- "assets/generated/conclusion-background.png"
+grDevices::png(conclusion_background_file, width = 2000, height = 540, bg = "transparent")
+graphics::par(mar = rep(0, 4))
+graphics::plot.new()
+graphics::plot.window(xlim = c(0, 1), ylim = c(0, 1), xaxs = "i", yaxs = "i")
+conclusion_x <- seq(0, 1, length.out = 200)
+graphics::polygon(c(conclusion_x, 1, 0), c(0.22 + 0.06 * sin(conclusion_x * 5 * pi), 0, 0), col = "#dcecef", border = NA)
+graphics::lines(conclusion_x, 0.22 + 0.06 * sin(conclusion_x * 5 * pi), col = "#449bcf", lwd = 6)
+grDevices::dev.off()
+
+# Compiled data and derived numbers --------------------------------------------------------
+comp <- load_compiled()
+dt <- comp$dt
+meta <- comp$meta
+sp <- tolower(cfg$SPECIES_NAME)
+area_short <- paste0("ICES ", paste(unlist(cfg$STOCK_SUBAREAS), collapse = "–"))
+
+n_hauls <- nrow(dt)
+n_pos <- sum(dt$biomass > 0)
+n_pos_fishable <- sum(dt$biomass_fishable > 0, na.rm = TRUE)
+years <- range(dt$year)
+n_missions <- dplyr::n_distinct(dt$missionid)
+n_series <- dplyr::n_distinct(dt$cruiseseries)
+n_valid <- meta$diagnostics$n_valid_hauls
+n_region_removed <- nrow(meta$region_removed)
+n_selected <- n_hauls + n_region_removed
+n_outside_pos <- sum(!meta$positive_observations$inside)
+n_all_pos <- nrow(meta$positive_observations)
+
+# Cod trawls carry their trawl-model width (GEAR_WIDTHS); name them by it.
+gear_widths <- unlist(cfg$GEAR_WIDTHS)
+gear_tab <- dt |>
+  dplyr::mutate(Gear = dplyr::if_else(
+    geartype == "Cod" & gear_width %in% gear_widths,
+    paste0("Cod (", names(gear_widths)[match(gear_width, gear_widths)], ")"),
+    as.character(geartype)
+  )) |>
+  dplyr::count(Gear, `Width (m)` = gear_width, name = "Hauls") |>
+  dplyr::arrange(dplyr::desc(Hauls)) |>
+  dplyr::mutate(Hauls = n_fmt(Hauls))
+
+# Figures from the rendered documents -------------------------------------------------------
+# transparent removes the white figure background so the slide shows through: "edge" for maps
+# (their ocean can be white), "all" for charts (also the white panel backgrounds).
+fig_stock <- doc_figure("selection", "fig-stock-area", transparent = "edge")
+fig_catch <- doc_figure("selection", "fig-survey-catch-overview", transparent = "all")
+fig_positions <- doc_figure("selection", "fig-survey-positions", transparent = "edge")
+fig_gear <- doc_figure("selection", "fig-gear-overview", transparent = "all")
+fig_timing <- doc_figure("selection", "fig-survey-timing", transparent = "all")
+fig_coverage <- doc_figure("selection", "fig-survey-catch-year", transparent = "all")
+fig_zero <- doc_figure("data", "fig-zero-series", transparent = "all")
+fig_effort <- doc_figure("data", "fig-effort", transparent = "all")
+fig_annual <- doc_figure("data", "fig-annual-response", transparent = "all")
+fig_fishable <- doc_figure("data", "fig-length-coverage", transparent = "all")
+fig_2025_shares <- "../assets/2025-model/regional-shares-2025.png"
+
+fl <- fishable_length_inputs()
+dep <- depth_comparison_inputs(dt)
+land <- load_landings()
+land_years <- range(land$year)
+land_share <- land |>
+  dplyr::summarise(t = sum(tonnes), .by = area) |>
+  dplyr::mutate(share = t / sum(t))
+share_of <- function(a) land_share$share[land_share$area == a] %||% 0
+share_stock <- share_of(paste0("Stock area (", paste(unlist(cfg$STOCK_SUBAREAS), collapse = "–"), ")"))
+share_ns <- share_of("North Sea (4)")
+share_other <- 1 - share_stock - share_ns
+other_t <- land |> dplyr::filter(area == "Other areas") |> dplyr::summarise(t = sum(tonnes), .by = ices_subarea)
+unknown_t <- sum(land$tonnes[is.na(land$ices_subarea)])
+# The advice-history chart needs the usk.27.1-2 advice PDF in data/source/ICES_advice/; until it is
+# there, the advice slide shows the cited advice facts without the chart.
+adv_pdf <- file.path(deck_root, "data/source/ICES_advice", paste0(cfg$STOCK_CODE, "_advice_2025.pdf"))
+adv <- if (file.exists(adv_pdf)) advice_history(adv_pdf) else NULL
+adv_catch <- if (is.null(adv)) NULL else adv[!is.na(adv$ices_catch_t) & !is.na(adv$advice_t), ]
+cmp <- if (is.null(adv)) NULL else {
+  y <- max(intersect(land$year, adv$year[!is.na(adv$ices_catch_t)]))
+  list(year = y, ices = adv$ices_catch_t[adv$year == y],
+       land = sum(land$tonnes[land$year == y & grepl("^Stock area", land$area)]))
+}
+fig_2025_indices <- "../assets/2025-model/regional-indices-2025.png"
+russian <- doc_match("selection", "the ([0-9]+) Russian cruises in the area that caught tusk did so in ([0-9]+) of their ([0-9  ]+) hauls")
+
+# Hauls with tusk by cruise series (share of all positive hauls)
+pos_series <- dt |>
+  dplyr::summarise(pos = sum(biomass > 0), .by = cruiseseries) |>
+  dplyr::mutate(share = pos / sum(pos)) |>
+  dplyr::arrange(dplyr::desc(pos))
+
+# Raw annual share of hauls with tusk (all series pooled)
+raw_annual <- dt |> dplyr::summarise(pos = mean(biomass > 0), hauls = dplyr::n(), .by = year)
+
+# Share of hauls without tusk by cruise series (as in the data document, series-years >= 20 hauls)
+zero_series <- dt |>
+  dplyr::summarise(z = mean(biomass == 0), n = dplyr::n(), .by = c("cruiseseries", "year")) |>
+  dplyr::filter(n >= 20) |>
+  dplyr::summarise(sd = stats::sd(z), med = stats::median(z), .by = "cruiseseries") |>
+  dplyr::filter(!is.na(sd))
+```
+
+## {#title-slide .title-slide}
+
+::: {.title-art}
+![](`r fig_stock`){fig-alt="Map of ICES subareas 1 and 2 with survey hauls catching tusk inside and outside the stock area."}
+:::
+
+::: {.title-kicker}
+`r pcfg$project$meeting`
+:::
+
+::: {.title-heading}
+`r pcfg$project$title`
+:::
+
+::: {.title-subtitle}
+`r pcfg$project$subtitle`
+:::
+
+::: {.title-footer style="margin-top: 1.6rem;"}
+::: {.title-logo-wrap}
+<img src="assets/HI_logo_farger_engelsk.png" class="title-logo" alt="Institute of Marine Research logo" />
+:::
+
+::: {.title-meta}
+`r paste(pcfg$project$authors, collapse = ", ")`
+
+`r pcfg$project$organisation`
+
+`r pcfg$project$date`
+:::
+:::
+
+::: {.notes}
+**0:30.** Two talks on tusk: this one on the stock and the survey data, the next on the model. The method is the same as for ling, so I go faster through what is shared and dwell on what differs for tusk. Everything shown is documented in the HTML documents on the benchmark site.
+:::
+
+## Tusk 1–2 is assessed with the rfb rule from longline CPUE {#advice .text-figure data-section="Stock background"}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+Advice = previous advice × r × f × b × m
+
+- r = 1.01: longline CPUE trend
+- f = 1.12: catch length vs L~F=M~
+- b = 1: index above I~trigger~
+- m = 0.95: precaution
+
+::: {.takeaway}
+8 071 t → 8 748 t for 2026 and 2027 (+8.4 %)
+:::
+:::
+
+::: {.figure-panel}
+```{r}
+#| label: plot-advice-history
+#| fig-width: 9
+#| fig-height: 6
+#| out-width: 100%
+if (!is.null(adv)) plot_advice_history(adv)
+```
+
+`r if (is.null(adv)) paste0("::: {.small-note}\nAdvice history chart: needs the ", cfg$STOCK_CODE, " advice sheet in data/source/ICES_advice/\n:::") else ""`
+:::
+::::
+
+::: {.notes}
+**2:00.** `r if (!is.null(adv)) paste0("Figure: ICES advice (catch corresponding to the advice; before 2007 the advice covered the whole Northeast Atlantic) and ICES catch, from the history table of the 2025 advice sheet. Catches exceeded the advice in ", sum(adv_catch$ices_catch_t > adv_catch$advice_t), " of the ", nrow(adv_catch), " years ", min(adv_catch$year), "–", max(adv_catch$year), ". ") else ""`ICES category 3 stock, assessed by WGDEEP every second year with the ICES framework for category 3 stocks: the rfb rule (method 2.1). The previous advice (8 071 t for 2025) is multiplied by r, the ratio of the mean of the last two index values to the mean of the three before (standardised CPUE of the Norwegian longline reference fleet, kg per 1 000 hooks: 105 vs 104); f, the mean length in the catch relative to the MSY proxy length L~F=M~ (55.0 vs 49.0 cm, length-based indicator with Linf 66.7 cm and k 0.17, length data from the longline reference fleet 2001–2024); b, a biomass safeguard (the last index value 102 is above I~trigger~ 77); and m, the generic precautionary multiplier 0.95. Result: 8 748 t for each of 2026 and 2027, 8.4 % above the previous advice; the stability clause was not applied. Status: fishing pressure below the F~MSY~ proxy, index above I~trigger~. No absolute reference points. Source: ICES (2025) advice usk.27.1-2, https://doi.org/10.17895/ices.advice.27202929. The background document describes the longline index as rising from 2004 to a peak in 2017 and relatively stable since. Norway proposed 2026 quotas equal to the advice: 5 516 t for vessels of 28 m and longer and 3 232 t for smaller vessels. Life history for priors (Andrade et al. 2026): L∞ 74–78 cm, k 0.11–0.12 per year, L50 48–58 cm, longevity about 22 years. This benchmark: a SPiCT assessment needs catches and a biomass index; we offer one from the IMR bottom-trawl surveys, to be compared with the longline index.
+:::
+
+## Tusk 1–2 is part of a genetically homogeneous Nordic population {#population .figure-tabs}
+
+::: {.panel-tabset}
+### Survey catches
+
+::: {style="text-align: center;"}
+![](`r fig_stock`){height="640px" fig-alt="Survey hauls with tusk inside and outside ICES subareas 1 and 2."}
+:::
+
+### Norwegian landings
+
+```{r}
+#| label: plot-landings
+#| fig-width: 13
+#| fig-height: 6.4
+#| fig-align: center
+plot_landings_by_area(land)
+```
+
+`r if (land_years[2] < deck_last_year()) paste0("::: {.small-note style=\"text-align: center;\"}\nIncomplete: landings downloaded for ", land_years[1], "–", land_years[2], " only; rerender when R/landings_by_area.R has finished\n:::") else ""`
+
+### 2025 model: regional trends
+
+::: {style="text-align: center;"}
+![](`r fig_2025_indices`){height="620px" fig-alt="Modelled survey biomass by region for ling and tusk, 2025 model including the North Sea."}
+:::
+
+### Genetics
+
+```{r}
+#| label: plot-genetics
+#| fig-width: 13
+#| fig-height: 6.6
+#| fig-align: center
+plot_genetics_map()
+```
+
+::: {.small-note style="text-align: center;"}
+Source: Knutsen et al. (2009), Mol. Ecol. 18: 3151–3162. Line: ICES 1–2.
+:::
+:::
+
+::: {.notes}
+**3:30.** Survey catches: `r n_fmt(n_outside_pos)` of the `r n_fmt(n_all_pos)` quality-filtered survey hauls with tusk in the Northeast Atlantic lie outside `r area_short`.
+
+Norwegian landings (sales notes `r land_years[1]`–`r land_years[2]`, FDIR main areas assigned to the ICES area they overlap most; main areas before 2018 mapped with the 2018 polygons): `r pct(share_stock)` from the stock area, `r pct(share_ns)` from the North Sea and `r pct(share_other)` from other areas: `r pct(share_of("Faroes and Iceland (5)"))` from ICES 5, `r pct(share_of("West of Scotland (6)"))` from ICES 6 and the rest from ICES `r paste(sort(as.numeric(na.omit(other_t$ices_subarea))), collapse = ", ")` (`r n_fmt(round(sum(other_t$t)))` t in all).`r if (!is.null(adv)) paste0(" In the stock area these landings match the ICES catch (", cmp$year, ": ", n_fmt(round(cmp$land)), " t vs ", n_fmt(cmp$ices), " t).") else ""` Unknown area: `r n_fmt(round(unknown_t * 1000))` kg, sales notes with a main area that has no FDIR polygon.
+
+2025 model (April 2025, sdmTMB fitted to all surveys including the North Sea, not the current model; bottom row tusk): the North Sea held about a tenth of the modelled survey tusk biomass and declined slowly, while both Norwegian coast areas increased, the northern one most. Unlike ling, the survey tusk biomass is concentrated in the stock area.
+
+Genetics (Knutsen et al. 2009, Mol. Ecol. 18: 3151–3162; 7 microsatellites, 764 tusk from 8 sites sampled 2004–2008): low but significant overall differentiation (F~ST~ 0.0014). Rockall and the Mid-Atlantic Ridge, surrounded by water deeper than 1000 m, and the Canadian sample differ from the others; the sites across the Nordic seas, connected by water shallower than 1000 m (East Greenland, Iceland, Faroes, Storegga, Tromsøflaket), are homogeneous. The authors explain the structure by bathymetric barriers rather than distance. Storegga and Tromsøflaket lie in ICES 2.a; no North Sea or Skagerrak sample. Consequence for the benchmark: the stock boundary at 62° N is not a genetic one, but most of the survey tusk in Norwegian waters lies inside the stock area.
+:::
+
+## Surveys enter the index when they catch tusk {#survey-selection .edge-figure data-section="Survey selection"}
+
+::: {.edge-figure-text}
+- `r n_missions` surveys in `r n_series` cruise series, `r years[1]`–`r years[2]`
+- A survey qualifies by its own tusk catches
+
+
+::: {.fragment fragment-index=1}
+- Each survey series covers a different part of the area
+:::
+
+::: {.fragment fragment-index=2}
+- Surveys run in three seasons; the index refers to `r month_label()`
+:::
+:::
+
+::: {.edge-figure-panel}
+::: {.r-stack}
+::: {.fragment .fade-out fragment-index=1}
+![](`r fig_catch`){fig-alt="Total tusk catch and positive hauls by cruise series."}
+:::
+
+::: {.fragment .fade-in-then-out fragment-index=1}
+![](`r fig_positions`){fig-alt="Retained hauls by cruise series, with and without tusk."}
+:::
+
+::: {.fragment .fade-in fragment-index=2}
+![](`r fig_timing`){fig-alt="Timing of the included surveys by year."}
+:::
+:::
+:::
+
+::: {.notes}
+**4:00.** Catches: survey qualification is mission-level. The qualifying missions are those with at least one quality-filtered haul with tusk; all valid hauls of those missions are kept, including zeros. A cruise series is never backfilled because one of its surveys qualifies; series with fewer than `r cfg$MIN_SERIES_YEARS` years go to Other. Russian research-vessel hauls are excluded (confidential): the `r russian[1]` Russian cruises in the area that caught tusk did so in `r russian[2]` of their `r russian[3]` hauls. `r doc_note("selection", "fig-survey-catch-overview")`
+
+Positions (click 1): grey hauls without tusk, orange with tusk. Hauls with tusk by series: `r and_list(paste0(pos_series$cruiseseries, " ", pct(pos_series$share)))`. The coastal survey covers the coast; the winter survey adds the southwestern Barents Sea, where tusk is also caught. `r doc_note("selection", "fig-survey-positions")`
+
+Timing (click 2): the index is predicted for one month so that a change in survey timing does not change the index. The reference month is where the main survey samples the bulk of the stock (`r cfg$REFERENCE_SURVEY`, `r month_label()`); it was earlier the most sampled month, which made the level depend on one survey. Index timing for SPiCT follows the reference month. Month term in the tusk model: `r if (identical(cfg$MONTH_TERM, "none")) "none" else paste("a", cfg$MONTH_TERM, "(unlike ling, the month effect is estimable for tusk)")`. `r doc_note("selection", "fig-survey-timing")`
+:::
+
+## Gears differ and are standardised by their effective width {#gear .table-figure data-section="Survey selection"}
+
+:::: {.table-figure-grid}
+::: {.table-panel .table-medium}
+```{r}
+#| label: table-gear
+knitr::kable(gear_tab, align = c("l", "r", "r"))
+```
+
+
+::: {.fragment fragment-index=1}
+- `r if (identical(cfg$FINAL_MODEL$EFFORT, "offset")) "Response: catch weight, offset by swept area (tow distance × gear width)" else "Response: catch weight per swept area (tow distance × gear width)"`
+:::
+:::
+
+::: {.figure-panel}
+::: {.r-stack}
+::: {.fragment .fade-out fragment-index=1}
+![](`r fig_gear`){fig-alt="Tusk catch per positive haul by gear and number of hauls by year and gear."}
+:::
+
+::: {.fragment .fade-in fragment-index=1}
+![](`r fig_effort`){width="100%" fig-alt="Tow distance of the retained hauls by year and gear type."}
+:::
+:::
+:::
+::::
+
+::: {.notes}
+**2:00.** Swept area = tow distance × effective width. Shrimp (Campelen) trawls 25 m; cod trawls scaled by their wing-spread ratio to the Alfredo III (NAFO SCR 20/015). Door-spread widths are a sensitivity in the report. Whether a gear term remains in the model is decided by the model selection (next talk). `r doc_note("selection", "fig-gear-overview")`
+
+Tow distance (click 1): `r if (identical(cfg$FINAL_MODEL$EFFORT, "offset")) "the model response is the catch weight (kg) of each haul, with the log swept area (tow distance × effective gear width) as an offset, so catch is modelled in proportion to the area towed" else "the model response is the catch weight divided by the swept area (tow distance × effective gear width)"`. A change in the typical tow distance therefore does not change the scale of the index, but it changes the area each haul covers and so the chance that a haul catches tusk. Tow distances of 0.3–5 nmi are kept; `r n_fmt(sum(dt$speed_flag, na.rm = TRUE))` hauls with an implausible tow speed had their duration set to missing (the distance is taken as correct). `r doc_note("data", "fig-effort")`
+:::
+
+## Filters leave `r n_fmt(n_hauls)` hauls, `r pct(n_pos / n_hauls)` with tusk {#haul-filter .process-flow data-section="Data"}
+
+:::: {.process-flow-grid}
+::: {.flow-step}
+::: {.card-title}
+`r n_fmt(n_valid)` hauls
+:::
+
+Valid bottom-trawl hauls in `r area_short`, `r cfg$FIRST_YEAR`–`r years[2]`
+:::
+
+::: {.flow-step}
+::: {.card-title}
+`r n_fmt(n_selected)` hauls
+:::
+
+In the `r n_missions` surveys that caught tusk
+:::
+
+::: {.flow-step}
+::: {.card-title}
+`r n_fmt(n_hauls)` hauls
+:::
+
+Inside the prediction region around the tusk catches
+:::
+::::
+
+::: {.takeaway}
+`r n_fmt(n_pos)` hauls with tusk, `r n_fmt(n_pos_fishable)` with fishable tusk (≥ `r cfg$OVER_CM` cm). Response: `r if (identical(cfg$FINAL_MODEL$EFFORT, "offset")) "catch weight (kg) of total and fishable tusk, with the log swept area as offset" else "swept-area biomass density (kg per nmi²) of total and fishable tusk"`
+:::
+
+::: {.notes}
+**2:00.** Valid haul: bottom trawl, research or chartered vessel, gear condition 1–2, sample quality 1 (CoastalS also 2), regular station types, tow distance 0.3–5 nmi, specified gear code, no Russian vessels, position consistent with depth. The prediction region is the `r cfg$REGION_BUFFER_KM` km buffered concave hull of the hauls with tusk, cut to `r area_short`; it removed `r n_fmt(n_region_removed)` mostly zero hauls far from where tusk occur. Details: document 2, haul filter. True zeros are kept. Fishable biomass per haul: the catch weight times the fishable share of the measured length sample (weights from the length–weight relationship); hauls without a length sample get an imputed share (document 3).
+:::
+
+## The survey mix changes over time, which a simple mean cannot handle {#coverage .wide-figure data-section="Data"}
+
+:::: {.wide-figure-grid}
+::: {.text-panel}
+- Series start, stop and change their share
+- A mean over hauls mixes these changes with changes in the stock
+
+::: {.fragment fragment-index=1}
+- Empty hauls differ between series, but are stable within a series
+:::
+:::
+
+::: {.figure-panel}
+::: {.r-stack}
+::: {.fragment .fade-out fragment-index=1}
+![](`r fig_coverage`){height="680px" fig-alt="Positive tusk hauls and catch by year and cruise series."}
+:::
+
+::: {.fragment .fade-in fragment-index=1}
+![](`r fig_zero`){width="100%" fig-alt="Annual share of hauls without tusk by cruise series."}
+:::
+:::
+:::
+::::
+
+::: {.notes}
+**2:30.** This is the reason for a model-based index: the model predicts the same area every year whatever the survey effort. `r doc_note("selection", "fig-survey-catch-year")`
+
+Empty hauls (click 1): the share of hauls without tusk is a property of where and when a series fishes. Median annual zero share `r and_list(paste0(pct(zero_series$med), " (", zero_series$cruiseseries, ")"))`; between-year standard deviation `r round(100 * min(zero_series$sd))`–`r round(100 * max(zero_series$sd))` percentage points (series-years with at least 20 hauls). No abrupt change within a series, which would point to a change of protocol, gear or coverage. The encounter part of the delta model takes this level per area and season. `r doc_note("data", "fig-zero-series")`
+:::
+
+## Survey tusk are caught mostly along the coast {#density .edge-figure data-section="Data"}
+
+::: {.edge-figure-text}
+- Total biomass density, all years
+- Crosses: hauls without tusk
+- The fishable map looks the same (document 3)
+:::
+
+::: {.edge-figure-panel}
+```{r}
+#| label: plot-density-total
+#| fig-width: 7.2
+#| fig-height: 8.4
+#| out-width: 100%
+plot_density_total(dt)
+```
+:::
+
+::: {.notes}
+**1:30.** Swept-area biomass density of total tusk (kg per nmi²) in all retained hauls, `r years[1]`–`r years[2]`; circle size and colour by density. Most of the catch is along the coast from Møre to Troms, with smaller catches on the shelf edge and in the southwestern Barents Sea (check against the map). The fishable density map in document 3 shows the same pattern. `r doc_note("data", "fig-density-map")`
+:::
+
+## `r if (dep$med_survey < dep$med_longline) "Surveys catch tusk shallower than the longline fishery" else "Survey and longline catches of tusk by depth"` {#depth .text-figure data-section="Data"}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- Median catch depth: survey `r round(dep$med_survey)` m, longline `r round(dep$med_longline)` m
+- Survey hauls with tusk: `r pct(dep$enc[["shallow"]])` above `r dep$split_m` m, `r pct(dep$enc[["deep"]])` below
+- Fishable-size survey tusk: median `r round(dep$med_survey_fishable)` m
+
+::: {.takeaway}
+Does the survey index follow the deeper, fished part of the stock?
+:::
+:::
+
+::: {.figure-panel}
+```{r}
+#| label: plot-depth
+#| fig-width: 9.4
+#| fig-height: 6.6
+#| out-width: 100%
+dep$plot
+```
+:::
+::::
+
+::: {.notes}
+**2:00.** Top: depth distribution of the survey hauls (effort, dashed), of the survey tusk catch (catch-weighted) and of the reference-fleet longline tusk catch (`r n_fmt(dep$n_sets)` sets with tusk in `r area_short`, `r dep$years[1]`–`r dep$years[2]`, catch-weighted; read from the Biotic database at render time, confidential, aggregated here). Bottom: share of survey hauls with tusk by 50-m depth bin (bins with at least 20 hauls). Median haul depth `r round(dep$med_hauls)` m; 90 % of the longline catch is shallower than `r round(dep$q90_longline)` m. Within the coastal survey `r pct(dep$enc_coastal[["shallow"]])` of hauls above `r dep$split_m` m and `r pct(dep$enc_coastal[["deep"]])` below catch tusk. Bergstad and Hareide (1996) describe tusk as living on rough, rocky bottom on the shelf and upper slope, ground that trawls avoid, and the fleet sets its lines where tusk are dense, so longline depths are not a random sample of the stock. For the index this matters only if the trawlable and untrawlable parts of the stock change differently; the trawl index is used for the trend and should be compared with the longline index. `r doc_note("data", "fig-depth")`
+:::
+
+## Fishable tusk are ≥ `r cfg$OVER_CM` cm, from the longline length distribution {#fishable-length .text-figure data-section="Fishable biomass"}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- Threshold: first length where longline catches reach `r pct(cfg$FISHABLE_PROP)` of the mode (`r fl$mode` cm)
+- `r pct(fl$share_above)` of longline tusk are above it
+- `r pct(fl$survey_share_above)` of survey tusk are above it
+:::
+
+::: {.figure-panel}
+```{r}
+#| label: plot-fishable-length
+#| fig-width: 9.4
+#| fig-height: 5.8
+#| out-width: 100%
+fl$plot
+```
+:::
+::::
+
+::: {.notes}
+**2:00.** Reference-fleet longline lengths, `r n_fmt(fl$n)` tusk from `r fl$years[1]`–`r fl$years[2]` in `r area_short`, read from the Biotic database at render time (confidential, aggregated here). Rule: 5-cm running mean of the length frequency, first length on the ascending limb at `r pct(cfg$FISHABLE_PROP)` of the mode. At 50 % of the mode the threshold would be `r cfg$SENSITIVITY_OVER_CM` cm; we chose 25 % so that the fishable index covers more of what the fishery catches and has more positive hauls; the same rule as for ling. The 50 % threshold is a sensitivity in the report. The threshold is below the length at 50 % maturity, 48–58 cm (Andrade et al. 2026). Survey shares are by raised numbers. The y-axis is a density of fish numbers (each longline fish counts once, survey fish by their raised numbers), not of weight; Gaussian kernel, 3 cm bandwidth. ICES uses the length at 50 % of the modal abundance (L~c~) for the LBI of the current assessment. Details: document 0.
+:::
+
+## `r pct(n_pos_fishable / n_pos)` of the hauls with tusk contain fishable tusk {#fishable-share .edge-figure data-section="Fishable biomass"}
+
+::: {.edge-figure-text}
+- `r n_fmt(n_pos_fishable)` hauls carry the fishable index
+- Its fishable share comes from measured lengths or is imputed
+:::
+
+::: {.edge-figure-panel}
+![](`r fig_fishable`){fig-alt="Source of the fishable share by cruise series and fishable share of the catch by year."}
+:::
+
+::: {.notes}
+**1:30.** Unlike ling, most tusk catches contain fish above the threshold, so the fishable index rests on `r pct(n_pos_fishable / n_pos)` of the hauls with tusk. It still depends on length sampling. Whether SPiCT gets the total or the fishable index is open (next talk). `r doc_note("data", "fig-length-coverage")`
+:::
+
+## Raw survey data before modelling {#raw-annual .text-figure data-section="Data"}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- All series pooled, year by year
+- Hauls with tusk: `r pct(min(raw_annual$pos))`–`r pct(max(raw_annual$pos))` per year
+- Mixes stock change with the changing survey mix
+
+::: {.takeaway}
+The baseline the model index is compared with
+:::
+:::
+
+::: {.figure-panel}
+![](`r fig_annual`){fig-alt="Annual share of hauls with tusk and mean density of total and fishable tusk over all hauls."}
+:::
+::::
+
+::: {.notes}
+**1:30.** A: share of hauls with tusk each year; B: mean biomass density over all hauls including zeros, with 95 % confidence intervals, for total and fishable tusk. No standardisation for area, depth, season or gear: years with more coastal hauls look better because the coastal survey catches most tusk (survey-mix slide). `r n_fmt(min(raw_annual$hauls))`–`r n_fmt(max(raw_annual$hauls))` hauls per year. The next talk shows how the model index departs from these raw values and why. `r doc_note("data", "fig-annual-response")`
+:::
+
+## The surveys give a total and fishable biomass basis for tusk 1–2 {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
+
+:::: {.conclusion-cards-grid}
+::: {.conclusion-card}
+::: {.card-title}
+Data
+:::
+
+`r n_fmt(n_hauls)` hauls in `r n_missions` surveys, `r years[1]`–`r years[2]`, `r n_fmt(n_pos)` with tusk
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Stock unit
+:::
+
+Nordic tusk are one genetic unit; little survey tusk in the North Sea
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Documents
+:::
+
+- `r doc_link("background")`
+- `r doc_link("selection")`
+- `r doc_link("data")`
+:::
+::::
+
+::: {.credit-note}
+The slides were made with [Quarto](https://quarto.org/) using [wise-presentations](https://deepwaterimr.github.io/wise-presentations/) and `r pcfg$project$ai_model`.
+:::
+
+::: {.notes}
+**1:00.** Document versions used in this deck: stock background `r doc_version("background")`, survey selection `r doc_version("selection")`, data `r doc_version("data")`. Next talk: how the model turns these hauls into an index.
+:::

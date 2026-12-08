@@ -1,0 +1,8 @@
+table_class,column,class,tzone
+data.frame,year,integer,NA
+data.frame,main_area,integer,NA
+data.frame,tonnes,numeric,NA
+data.frame,species,character,NA
+data.frame,downloaded,Date,NA
+data.frame,ices_division,character,NA
+data.frame,ices_subarea,character,NA

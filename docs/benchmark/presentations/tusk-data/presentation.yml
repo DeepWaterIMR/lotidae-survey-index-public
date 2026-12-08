@@ -1,0 +1,21 @@
+project:
+  title: "Tusk survey data"
+  subtitle: "Stock background, survey selection and data for the usk.27.1-2 survey index"
+  authors:
+    - "Mikko Vihtakari"
+  organisation: "Institute of Marine Research"
+  ai_model: "Claude Opus 5.5"
+  meeting: "WKBMSYSPiCT5 data meeting"
+  date: "2026-12-07"
+  story: "The IMR bottom-trawl surveys catch tusk in enough hauls along the coast and in the Barents Sea to give a total and fishable biomass basis for subareas 1 and 2, but they sample the shallower part of a stock fished on rough ground."
+
+data:
+  adapter: "project-script"
+  summary_file: null
+  inputs:
+    deck_inputs: "../R/deck_inputs.R"
+    landings_by_area: "../R/landings_by_area.R"
+    model_2025_figures: "../assets/2025-model"
+
+render:
+  output_file: "tusk-survey-data-wkbmsyspict5-2026-12-07.html"

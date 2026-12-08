@@ -1,0 +1,159 @@
+# config.yaml — the single source of truth for this index project.
+# scaffold.R stamps the identity fields (SPECIES_*) into document titles/paths; every other
+# field is read at run time by R/0_setup.R and used by the documents. Edit here, not in the
+# qmds.
+
+# --- Identity ---------------------------------------------------------------------------
+# Two-species project (ling and tusk in ICES subareas 1 and 2). Shared settings live at the top
+# level; SPECIES_SETTINGS holds the per-species values, merged over the shared ones by
+# R/0_setup.R according to the `index_species` value each document sets before sourcing it.
+PURPOSE: "The indices are prepared for the ICES benchmark WKBMSYSPiCT5, which evaluates SPiCT for the stock."
+SPECIES_SETTINGS:
+  ling:
+    SPECIES_NAME: "Ling"
+    SPECIES_SLUG: "ling"
+    PREDICTION_REGION_FILE: "data/source/ling-prediction-region.gpkg"  # built by docs/benchmark/data/ling-2-survey-selection.qmd
+    SPECIES_LATIN: "Molva molva"
+    STOCK_CODE: "lin.27.1-2"
+    LENGTH_LIMITS: [5, 200]           # plausible length range (cm); records outside are removed
+    FILTER_SP: ["lange"]
+    OVER_CM: 67                       # fishable length (cm); 25 % of mode in reference-fleet longline lengths, see ai/memory/fishable-length.md
+    SENSITIVITY_OVER_CM: 73           # fishable threshold of the 50 %-of-mode rule (2026-11-05), for the threshold sensitivity
+    MONTH_TERM: "none"                # few positive hauls in Apr-Jul: smooth collapses to linear, factor non-PD
+    FISHABLE_YEAR_EFFECT: true        # fits with the current specification (only a collapsed positive depth smooth, harmless; test 2026-11-27); false 2026-11-17-26 (sigma_E -> 0 with the earlier specification)
+    SPICT_RECOMMENDED_INDEX: "Total biomass (IID)"  # decision 2026-11-24: fishable index too data-poor (no year factor, exceeds total in 10 years); presented alongside
+    SPICT_RECOMMENDATION_NOTE: "The data basis does not allow the generation of an index with multiple factors taken into account, but the stock trend seems robust among model alternatives."  # author's wording, 2026-11-27; appended to the recommendation in <sp>-1-summary
+    SUMMARY_LIMITATIONS:              # extra Limitations bullets of <sp>-1-summary (author's wording, 2026-11-27)
+      - "**The data basis limits analyses.** There is not enough consistent survey bottom trawl data to make complex model formulations converge. This limits the number of factors that can be taken into account in the index model. Nevertheless, the trend appears robust among examined model alternatives."
+    MESH_CUTOFF_KM: 20                # mesh of the first fits (<sp>-4-fit) and fallback of the selection; = selected mesh
+    SMOOTHED_SPATIOTEMPORAL: "rw"     # smoothed-index structure selected in the fields stage (RW, no year, no spatial field)
+    FINAL_MODEL:                      # specification selected in ling-5-validate.qmd (Eucleia run 2026-11-25, written by R/validation/sync_final_model.R); used by <sp>-6-report.qmd
+      EFFORT: "offset"                # family stage: density or catch + offset
+      MESH_CUTOFF_KM: 20              # stage 1; stages 2-5 ran at 20 km
+      TERMS: ["s(depth)"]             # gear type dropped (stage 4)
+      FAMILY: "delta_gamma_poisson_link"  # best ELPD among the equally complex delta families (stage 5; rule of 2026-11-26)
+      SPATIAL: "on"
+      SPATIOTEMPORAL: "iid"           # IID in both components (rule of 2026-11-27; the selection's parsimony pick was the positive component only, -3.5 +/- 5.4 ELPD from the base)
+      ANISOTROPY: false
+  tusk:
+    SPECIES_NAME: "Tusk"
+    SPECIES_SLUG: "tusk"
+    PREDICTION_REGION_FILE: "data/source/tusk-prediction-region.gpkg"  # built by docs/benchmark/data/tusk-2-survey-selection.qmd
+    SPECIES_LATIN: "Brosme brosme"
+    STOCK_CODE: "usk.27.1-2"
+    LENGTH_LIMITS: [5, 120]           # plausible length range (cm); records outside are removed
+    FILTER_SP: ["brosme"]
+    OVER_CM: 39                       # fishable length (cm); 25 % of mode in reference-fleet longline lengths, see ai/memory/fishable-length.md
+    SENSITIVITY_OVER_CM: 43           # fishable threshold of the 50 %-of-mode rule (2026-11-05), for the threshold sensitivity
+    MONTH_TERM: "factor"              # best IID base model in the first-fit variants (passes sanity)
+    MESH_LADDER_KM: [10, 15, 20, 30, 40, 50]  # 15 km was the best by ELPD in the first selection, so the ladder goes finer (2026-11-20)
+    MESH_CUTOFF_KM: 20                # mesh of the first fits (<sp>-4-fit) and fallback of the selection; = selected mesh
+    GRID_KM: 10                       # coarsest grid within 1 % of the 5 km index (grid stage, 2026-11-26)
+    SPICT_RECOMMENDED_INDEX: "Fishable biomass (IID)"  # decision 2026-12-04 (user): enough hauls with fishable tusk for the fishable index with a year factor; total presented alongside
+    FINAL_MODEL:                      # specification selected in tusk-5-validate.qmd (Eucleia run 2026-11-25, written by R/validation/sync_final_model.R); used by <sp>-6-report.qmd
+      EFFORT: "offset"                # family stage: density or catch + offset
+      MESH_CUTOFF_KM: 20
+      TERMS: ["fgear", "fmonth", "s(depth)"]   # gear type replaced by the trawl model (stage 4)
+      FAMILY: "delta_gamma_poisson_link"  # stage 5
+      SPATIAL: "on"
+      SPATIOTEMPORAL: "iid"           # IID in both components (rule of 2026-11-27; the selection's parsimony pick was the encounter component only)
+      ANISOTROPY: true                # anisotropic better by more than one SE (stage 3)
+
+BASE_SIZE: 12
+FIGURES_DIR: "figures"
+
+# --- Data selection ---------------------------------------------------------------------
+# FILTER_SP is set per species in SPECIES_SETTINGS (encountered-on-cruise filter per species).
+INCLUDE_RUSSIAN: false                # Russian hauls (nation 140/90) excluded: 1-3 tusk catches per cruise, none of ling; confidential (decision 2026-11-20)
+FIRST_YEAR: 1995                      # earliest year to include; the Norwegian coast was not sampled regularly before 1995 (decision 2026-11-16)
+LAST_YEAR: null                       # last year to include; null = the year before the current year
+FISHABLE_GEAR: "Hooks"                # Biotic gear category of the commercial catches used for the fishable length
+FISHABLE_CHECK_GEAR: "Gillnets"       # second commercial gear compared in the stock background (most ling now caught by gillnets); not used for OVER_CM (decision 2026-12-07)
+FISHABLE_PROP: 0.25                   # fishable length = first length where the smoothed commercial length frequency reaches this share of its mode
+LW_OUTLIER_SD: 4                      # length-weight records with |standardised residual| above this are outliers
+TOW_SPEED_LIMITS: [1.5, 6]            # plausible tow speed (knots); outside: duration set to NA, distance kept
+POSITION_ERROR_DEPTH: 1500            # hauls positioned deeper than this on GEBCO (m) ...
+POSITION_ERROR_RATIO: 3               # ... with recorded depth < GEBCO / ratio (or missing) have a wrong position and are removed
+SURVEY_NAMES:                         # names of surveys without a cruise-series code, keyed by cruise number
+  "2025202002": "RedfishS"
+MAX_COLLECT_ROWS: 2000000              # stop before collecting more candidate stations than this
+# Documented cruise exclusions. Use only when no general filtering rule removes an anomaly
+# (knowledge/influence-diagnostics.md). Cruise numbers are reused by vessels: name both.
+EXCLUDE_CRUISES: []
+MIN_SERIES_YEARS: 3                   # a cruise series with fewer years is grouped into Other (ling BSS, 2 years; decision 2026-11-26)
+#  - platformname: "<vessel name>"
+#    cruise: "<cruise number>"
+#    reason: "<one line, with a pointer to the influence section>"
+
+# --- Response & products ----------------------------------------------------------------
+RESPONSE: "biomass"                   # "biomass" (rho_biomass) or "abundance" (rho_abundance)
+
+# --- Gear width -------------------------------------------------------------------------
+# Effective trawl width (m) for swept area. GEAR_WIDTH is the Campelen 1800 shrimp trawl, IMR's
+# standard effective path width (Hylen et al. 1986; measured wing spread ~17-18 m). The cod
+# trawls are wider; GEAR_WIDTHS scales 25 m by the ratio of their wing spread to Campelen's
+# (Alfredo III: wing = 10.1 + 0.142 x door spread, NAFO SCR 20/015; median door spreads in these
+# data: Campelen 50 m, Alfredo 157 m, Konsum 60 185 m, other cod trawls 178 m). Keys are
+# gear_model_group() levels; "Other cod" = other cod-type trawls. Decision 2026-11-27.
+GEAR_WIDTH: 25
+GEAR_WIDTHS:
+  Alfredo: 47
+  Konsum 60: 53
+  Other cod: 51
+# Sensitivity (report): widths scaled by the door-spread ratio instead, i.e. full herding by the
+# doors and sweeps (as the 25 m / 80 m of Greenland halibut slope surveys).
+GEAR_WIDTHS_DOOR:
+  Alfredo: 78
+  Konsum 60: 92
+  Other cod: 88
+
+# --- Spatial domain & mesh --------------------------------------------------------------
+REGION: "ICES 1-2"
+REGION_SLUG: "ices12"
+ICES_AREAS_FILE: "data/source/ICES_Areas_BES/ICES_Areas_BES.gpkg"  # the ICES areas BioticExplorerServer (0.8.14) used to assign icesarea; 4.a/2.a boundary along 62°N. (data/source/ICES_Areas/ICES_Areas_20211101.shp is an old simplified ggOceanMaps export with a wrong diagonal 4.a/2.a boundary; not used)
+STOCK_SUBAREAS: ["1", "2"]            # ICES subareas defining the stock
+MAP_LIMITS: [-15, 60, 57, 81]         # lon/lat limits of the Northeast Atlantic overview map
+REGION_LAYER: "prediction_region"
+REGION_BUFFER_KM: 100                 # buffer around the hull of positive hauls (prediction region); wide enough to take in the deeper zero hauls on the slope
+REGION_CONCAVITY: 0.1                 # sf::st_concave_hull ratio for the prediction region
+# Areas for the regional split of the index (report documents): the regions of the beaked
+# redfish assessment (ref-assessment-index, data/gis/regions.gpkg), in this order. Areas without
+# grid cells are left out of the figures.
+REGIONS_FILE: "data/source/regions.gpkg"
+REGIONS: ["Norwegian Coast S", "Norwegian Coast N", "Western Slope", "Central Barents Sea", "Eastern Barents Sea", "Northern Barents Sea", "Svalbard Slope"]
+CRS: 32633                            # projected CRS (EPSG); 32633 = UTM 33N
+GRID_KM: 20                           # prediction grid cell size (km): coarsest grid within 1 % of the 5 km index (validate stage 6); tusk overrides with 10 km (2026-11-26)
+MESH_LADDER_KM: [15, 20, 30, 40, 50]  # mesh cutoffs compared in the model selection (stage 1); per species below where different
+BARRIER: false                        # add a land barrier mesh?
+CV_FOLDS: 10                          # space-time block cross-validation folds (model selection)
+CV_BLOCK_KM: 100                      # block size (km); null = the kNNDM block size: held-out-haul distances best matching the grid-cell distances (block_size_distances()). kNNDM gives about 100 km for ling and 25-100 km for tusk; 100 km for both (decision 2026-12-08, replacing the Matérn-range blocks of 2026-11-19)
+MAX_DEPTH: 1500                       # deepest grid cell to keep (m); below the deepest ling and tusk catches so the zero hauls on the slope inform the depth effect
+
+# --- Model ------------------------------------------------------------------------------
+# EFFORT: "density" models swept-area density; "offset" models raw catch with a log swept-area
+# offset. Under a standard delta-lognormal/gamma the two are the same model (log-likelihoods
+# differ by a constant Jacobian, so never compare their AICs); under Tweedie they differ. The
+# offset reaches the occurrence component only in a Poisson-link delta family.
+EFFORT: "density"                     # density | offset
+REPORT_EFFORT: "auto"                 # report models: auto = catch with log swept-area offset when the selected family has a Poisson link, density otherwise (selection stays on density; decision 2026-11-27)
+FAMILY: "delta_lognormal"             # delta_lognormal | delta_gamma | delta_lognormal_poisson_link | delta_gamma_poisson_link | tweedie
+SPATIAL: "on"                         # one value, or one per delta component, e.g. ["on", "off"]
+SPATIOTEMPORAL: "iid"                 # base model for fits and validation (user decision 2026-11-04)
+SMOOTHED_SPATIOTEMPORAL: "ar1"        # structure of the smoothed total-biomass index (no year effect)
+MONTH_TERM: "smooth"                  # "smooth", "factor" or "none"; set per species below (decision 2026-11-16)
+REFERENCE_SURVEY: "CoastalS"          # cruise series the indices are predicted for if the model selection adds a cruise-series factor (fsurvey); the coastal survey, as REFERENCE_MONTH (decision 2026-11-25)
+REFERENCE_GEAR_MODEL: "Campelen Rs"   # trawl-model group the indices are predicted for if the selection uses the gear-model factor (fgear)
+REFERENCE_MONTH: 10                   # month the indices are predicted for: October, the coastal survey (CoastalS), which samples the area holding most of the biomass of both stocks; was the most sampled month (August for tusk), which made the level depend on EcoS (decision 2026-11-25)
+SMOOTHED_SPATIAL: "off"               # spatial field of the smoothed (AR1) index; omega collapses with rho near 1 (decision 2026-11-16)
+INCLUDE_TEMPERATURE: false            # temperature smooth is OFF by default
+SELECTED_INDEX: null                  # chosen later in the separate spict-wise project
+SPICT_CANDIDATE_INDICES: ["Total biomass (IID)", "Fishable biomass (IID)"]  # both exported as hand-offs
+SPICT_RECOMMENDED_INDEX: null         # per species in SPECIES_SETTINGS; null = left to the SPiCT analyses
+ASSESSMENT_INDEX_UNITS: "relative index units"
+ASSESSMENT_INDEX_TYPE: "survey biomass"
+ASSESSMENT_INDEX_TIMING: null        # fraction of year; null = middle of REFERENCE_MONTH (the month the index is predicted for)
+
+# --- Paths (relative to project root) ---------------------------------------------------
+DOCS_DIR: "docs/benchmark"             # root of the document folders (assets, background, data, sdmtmb); later assessment rounds get siblings such as docs/assessment-2027
+OUTPUT_DIR: "data/output"
+SOURCE_DIR: "data/source"

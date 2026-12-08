@@ -1,0 +1,302 @@
+---
+title: "Ling and tusk in ICES subareas 1 and 2: assessment background"
+subtitle: "Background for the WKBMSYSPiCT5 survey-index work"
+format:
+  html:
+    toc: true
+    toc-title: "Ling and tusk in ICES subareas 1 and 2: assessment background"
+    code-fold: true
+    code-summary: "Show code"
+    fig-format: jpeg
+    fig-dpi: 160
+    fig-width: 6.69
+    fig-height: 4
+    embed-resources: true
+crossref:
+  fig-title: "Figure"
+  tbl-title: "Table"
+  fig-prefix: "Figure"
+  tbl-prefix: "Table"
+execute:
+  warning: false
+  message: false
+author:
+  - name: Mikko Vihtakari
+    email: mikko.vihtakari@hi.no
+    affiliations:
+      - ref: imr
+    corresponding: true
+affiliations:
+  - id: imr
+    name: Institute of Marine Research
+    city: Tromsø
+    country: Norway
+date: today
+date-format: "YYYY-MM-DD"
+published-title: "Version"
+lang: en-US
+bibliography: ../assets/references.bib
+csl: ../assets/ices_jms.csl
+---
+
+```{r setup}
+knitr::opts_knit$set(root.dir = here::here())
+```
+
+```{r fishable-data}
+# Fishable-length thresholds for both stocks. Reference-fleet records are confidential:
+# they are read from the Biotic database at render time and never saved.
+fishable_species <- c("ling", "tusk")
+fishable <- lapply(stats::setNames(fishable_species, fishable_species), function(species) {
+  index_species <<- species
+  source(here::here("R", "0_setup.R"))
+  source(here::here("R", "compile_functions.R"))
+  source(here::here("R", "fishable_length.R"))
+  last_year <- as.integer(cfg$LAST_YEAR %||% (as.integer(format(Sys.Date(), "%Y")) - 1L))
+  con <- open_biotic_db(paste0(
+    "The stock background (confidential reference-fleet lengths; the thresholds it derives are ",
+    "OVER_CM in config.yaml)"))
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
+  cl <- collect_commercial_lengths(con, cfg, gear_category = cfg$FISHABLE_GEAR %||% "Hooks",
+                                   last_year = last_year)
+  check_gear <- cfg$FISHABLE_CHECK_GEAR %||% "Gillnets"
+  cl_check <- collect_commercial_lengths(con, cfg, gear_category = check_gear, last_year = last_year)
+  list(name = cfg$SPECIES_NAME, over_cm = cfg$OVER_CM, gear = cfg$FISHABLE_GEAR %||% "Hooks",
+       cl = cl, prop = cfg$FISHABLE_PROP,
+       thr = fishable_length_threshold(cl$length_cm, prop = cfg$FISHABLE_PROP),
+       sens_cm = cfg$SENSITIVITY_OVER_CM, check_gear = check_gear, cl_check = cl_check,
+       thr_check = fishable_length_threshold(cl_check$length_cm, prop = cfg$FISHABLE_PROP),
+       survey = readRDS(file.path(cfg$OUTPUT_DIR, "length-data.rds")))
+})
+n_fmt <- function(x) format(x, big.mark = " ")
+fl_bw <- 3  # kernel bandwidth (cm) for the length densities in fig-survey-vs-commercial
+fl_shares <- c(0.5, 0.67, 0.8)  # assumed gillnet shares of the catch for the mixture thresholds
+fl_recent <- 2016                # first year of the recent period for the gillnet sample share
+# Gillnet share of the measured fish in years >= from
+fl_check_share <- function(x, from = min(x$cl$year)) {
+  n_check <- sum(x$cl_check$year >= from)
+  n_check / (n_check + sum(x$cl$year >= from))
+}
+# Threshold of the catch-weighted longline-gillnet mixture for each assumed gillnet share
+fl_mixture <- function(x) {
+  len <- c(x$cl$length_cm, x$cl_check$length_cm)
+  gear <- rep(c(x$gear, x$check_gear), c(nrow(x$cl), nrow(x$cl_check)))
+  vapply(fl_shares, function(s) {
+    share <- stats::setNames(c(1 - s, s), c(x$gear, x$check_gear))
+    as.numeric(fishable_length_mixture(len, gear, share, prop = x$prop)$threshold)
+  }, numeric(1))
+}
+fl_sentence <- function(x) {
+  paste0(x$name, ": mode ", x$thr$mode, " cm, threshold ", x$thr$threshold, " cm (",
+         n_fmt(nrow(x$cl)), " fish, ", min(x$cl$year), "–", max(x$cl$year), "); ",
+         if (identical(as.numeric(x$thr$threshold), as.numeric(x$over_cm)))
+           "equals OVER_CM in config.yaml."
+         else paste0("differs from OVER_CM in config.yaml (", x$over_cm,
+                     " cm): update OVER_CM or explain the difference."))
+}
+```
+
+# Purpose
+
+This document collects the assessment history, management and comparative background for ling (*Molva molva*, `lin.27.1-2`) and tusk (*Brosme brosme*, `usk.27.1-2`) in ICES subareas 1 and 2. It supports the survey-index work for the benchmark workshop WKBMSYSPiCT5, where both stocks are candidates for a surplus-production (SPiCT) assessment [@Pedersen2017]. The text was compiled from web sources by an AI agent and must be checked against the primary documents before it is used in the benchmark report. Statements marked *(to verify)* have not been confirmed from the primary source.
+
+# Benchmark
+
+ICES lists both stocks in WKBMSYSPiCT5, the fifth benchmark workshop on developing MSY advice using SPiCT. The data meeting is scheduled for 7–11 December 2026 and the benchmark meeting for 8–12 February 2027. The other stocks in the workshop are bzq.27.2425, lem.27.3a47d, spr.27.67a-cf-k and reb.27.14b. Terms of reference and chairs were not published at the time of writing *(to verify)*.
+
+In the previous workshop of the series, SPiCT assessments were accepted for seven of nine stocks, including two from the Norwegian and Barents Seas: greater silver smelt in subareas 1, 2 and 4 and Division 3.a, and coastal cod between 62°N and 67°N [@ICES2024WKBMSYSPiCT3]. For these two stocks, the workshop recommended the 15th fractile of F~MSY~ for catch advice to account for model uncertainty. Greater silver smelt was assessed with SPiCT by WGDEEP in 2026 [@ICES2026WGDEEP]. No SPiCT assessment has so far been accepted for any ling or tusk stock.
+
+# Current assessment and advice
+
+Both stocks are assessed by WGDEEP on a biennial cycle as data-limited (category 3) stocks [@ICES2025WGDEEP]. The 2025 advice, valid for 2026 and 2027, was based on the ICES MSY approach for data-limited stocks. For ling, ICES applied the rfb rule of the framework for category 3 stocks (method 2.1) [@ICES2025AdviceLin12]: the previous advice (8 600 t for 2025) was multiplied by the ratio of the mean of the last two index values to the mean of the three preceding values (r = 0.89; 82 against 92 kg per 1 000 hooks), by the ratio of the mean length in the catch to the MSY proxy length L~F=M~ (f = 0.94; 97.3 against 103.0 cm), by a biomass safeguard (b = 1; the last index value, 78 kg per 1 000 hooks, is above I~trigger~ = 59) and by a precautionary multiplier (m = 0.95), giving 6 906 t. The stability clause was not applied. The index is the standardised CPUE of the Norwegian longline reference fleet; the length-based indicator uses L~∞~ = 172 cm, k = 0.11 year^−1^ and length data from the Norwegian longline and gillnet reference fleet (2020–2024), with L~F=M~ based on L~c~, the length at 50% of the modal abundance. Fishing pressure is above the F~MSY~ proxy and the index is above I~trigger~; no absolute reference points are defined. For tusk, the method has not yet been checked against the advice sheet *(to verify)*.
+
+| Stock | Advice for 2026 and 2027 | Change from previous advice | Main index |
+|---|---|---|---|
+| Ling `lin.27.1-2` | ≤ 6 906 t per year [@ICES2025AdviceLin12] | −19.7% (from 8 600 t) | Norwegian longline biomass index; increase from 2001 to a peak in 2017, decline since |
+| Tusk `usk.27.1-2` | ≤ 8 748 t per year [@ICES2025AdviceUsk12] | +8.4% (from 8 071 t) | Norwegian longline biomass index; increase from 2004 to a peak in 2017, relatively stable since |
+
+The longline index is based on the Norwegian reference fleet and logbook data, following the CPUE work summarised in WGDEEP working documents since about 2010 *(to verify)*. The stock annexes date from 2021 [@ICES2021StockAnnexLin12; @ICES2021StockAnnexUsk12]. We found no dedicated earlier benchmark for either stock; the 2021 benchmark WKBARFAR covered Faroese ling but not the stocks in subareas 1 and 2 [@ICES2021WKBARFAR]. Whether IMR bottom-trawl surveys have been examined as indices in earlier WGDEEP meetings needs to be checked in the WGDEEP 2024–2026 reports *(to verify)*.
+
+The longline fishery for ling and tusk has a long tradition in Norway, and early CPUE analyses suggested large declines in both stocks from the 1970s to the 1990s [@Bergstad1996]. Recent life-history parameters for tusk in the Norwegian and Barents Seas give asymptotic length 74–78 cm, growth coefficient 0.11–0.12 year^−1^, length at 50% maturity 48–58 cm and longevity about 22 years [@Andrade2026]. These parameters are intended as prior information for the benchmark.
+
+# Management in 2026
+
+Norway manages both stocks north of 62°N by national regulation. The Directorate of Fisheries proposed 2026 quotas equal to the ICES advice [@Fiskeridir2025Sak15]:
+
+| Vessel group | Ling (t) | Tusk (t) |
+|---|---|---|
+| Vessels ≥ 28 m | 3 202 | 5 516 |
+| Vessels < 28 m | 3 704 | 3 232 |
+| Total | 6 906 | 8 748 |
+
+The proposal did not open a directed fishery for tusk in 2026 *(to verify; final regulation text not yet checked)*. The EU–Norway agreement for 2026 gives the EU no separate ling or tusk quota in subareas 1 and 2, only a 200 t allowance for "other species" by-catch *(to verify; source not yet cited)*.
+
+# Assessment of other ling and tusk stocks
+
+| Stock | Assessment | Main data | Source |
+|---|---|---|---|
+| Ling, Faroes (`lin.27.5b`) | Category 1, SAM, benchmarked in 2021; zero-catch advice for 2027 with SSB below B~lim~ | Faroese spring and summer surveys, catch at age; survey gear change in 2021–2024 lowered catchability of small ling | @ICES2021WKBARFAR; @ICES2026AdviceLin5b |
+| Ling, other NE Atlantic areas (`lin.27.346-91214`) | Category 3, rfb rule; 9 322 t per year for 2026–2027 *(to verify)* | Norwegian longline CPUE and survey indices | @ICES2025WGDEEP |
+| Tusk, other NE Atlantic areas (`usk.27.3a45b6a7-912b`) | Category 3, rfb rule with length-based indicators; 5 336 t (−23%) | Norwegian longline reference-fleet CPUE 2000–2024; Norwegian and Faroese length frequencies | @ICES2025AdviceUsk3a |
+| Tusk, Rockall (`usk.27.6b`) | By-catch advice | No new indices | @ICES2026WGDEEP |
+| Ling and tusk, Iceland and East Greenland (`lin.27.5a`, `usk.27.5a14`) | Management-plan advice by NWWG; model to be verified (possibly Gadget) | Icelandic groundfish surveys *(to verify)* | — |
+| Cusk, Canada (NAFO 4VWX5Z) | No population model; three-year geometric mean of a longline survey index against limit and upper stock reference points | Industry–DFO halibut fixed-station longline survey | @DFO2023Cusk |
+| Cusk, USA | Identified by NOAA as a species of concern in 2004; petitioned for listing under the Endangered Species Act in 2025; no current analytical assessment found | NEFSC bottom-trawl survey | @NOAA2004SpeciesConcern |
+
+Two features of these assessments are relevant here. First, most ling and tusk stocks are assessed from longline CPUE rather than bottom-trawl surveys, because both species live on rough bottom and slopes that trawls sample poorly *(to verify; source not yet cited)*. Second, where a survey drives an accepted model (Faroese ling), a change in survey gear changed the catchability of small ling, which is a warning for the gear and survey terms in the sdmTMB indices.
+
+# Fishable length
+
+The fishable-biomass indices include fish at or above a length threshold that represents the size of fish caught by the fishery. The threshold is derived from the length distribution of the Norwegian reference-fleet (Referanseflåten) longline catches (gear category `r fishable$ling$gear`) in ICES subareas 1 and 2, read from the IMR Biotic database when this document is rendered. These records are confidential; only aggregated length frequencies are shown and nothing is saved. The thresholds are used as `OVER_CM` in `config.yaml` and in `add_fishable_biomass()` (see the data reports).
+
+Lengths were floored to whole centimetres and counted. The length-frequency distribution was smoothed with a centred 5-cm running mean, and the threshold is the smallest length on the ascending limb at which the smoothed frequency reaches `r round(100 * fishable$ling$prop)` % of its maximum (the mode). The threshold is an empirical lower bound of the lengths the fishery catches: the frequency at a length combines longline selectivity, the availability of fish on the fishing grounds and the size structure of the stock, so it is not a retention probability. A threshold at `r round(100 * fishable$ling$prop)` % instead of 50 % of the mode includes more of the lengths that the fishery catches (`r round(100 * mean(fishable$ling$cl$length_cm >= fishable$ling$thr$threshold))` % of the ling and `r round(100 * mean(fishable$tusk$cl$length_cm >= fishable$tusk$thr$threshold))` % of the tusk in the reference-fleet samples are at or above the threshold) and gives more positive hauls for the fishable index. The rule is implemented in `fishable_length_threshold()` in `R/fishable_length.R` (@lst-fishable-length).
+
+The results are (@fig-commercial-lengths):
+
+- `r fl_sentence(fishable$ling)`
+- `r fl_sentence(fishable$tusk)`
+
+```{r}
+#| label: fig-commercial-lengths
+#| fig-height: 5.5
+#| fig-cap: 'Length distributions of ling and tusk in reference-fleet longline catches. Bars: number of fish per cm; line: 5-cm running mean. Dashed line: fishable-length threshold; dotted line: mode.'
+fl_freq <- dplyr::bind_rows(lapply(fishable, function(x) dplyr::mutate(x$thr$freq, species = x$name)))
+fl_thr <- dplyr::bind_rows(lapply(fishable, function(x)
+  tibble::tibble(species = x$name, threshold = x$thr$threshold, mode = x$thr$mode)))
+ggplot(fl_freq, aes(length)) +
+  geom_col(aes(y = n), fill = "grey70", width = 1) +
+  geom_line(aes(y = smooth), colour = "#0072B2", linewidth = 0.8) +
+  geom_vline(data = fl_thr, aes(xintercept = threshold), linetype = "dashed") +
+  geom_vline(data = fl_thr, aes(xintercept = mode), linetype = "dotted") +
+  geom_text(data = fl_thr, aes(x = threshold, y = Inf, label = paste(threshold, "cm")),
+            hjust = 1.1, vjust = 1.5, size = 3) +
+  facet_wrap(~species, ncol = 1, scales = "free") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05)),
+                     labels = scales::label_number(big.mark = " ")) +
+  labs(x = "Length (cm)", y = "Number of fish")
+```
+
+The thresholds computed separately for three periods of equal length show how stable the result is (@tbl-threshold-periods).
+
+```{r}
+#| label: tbl-threshold-periods
+lapply(fishable, function(x) {
+  cl <- x$cl
+  yr <- range(cl$year)
+  brk <- round(seq(yr[1] - 1, yr[2], length.out = 4))
+  periods <- cut(cl$year, breaks = brk, labels = paste0(brk[-4] + 1, "–", brk[-1]))
+  lapply(split(cl$length_cm, periods), function(l) {
+    r <- fishable_length_threshold(l, prop = x$prop)
+    tibble::tibble(Fish = n_fmt(length(l)), `Mode (cm)` = r$mode,
+                   `Threshold (cm)` = r$threshold, `Median (cm)` = stats::median(l))
+  }) |>
+    dplyr::bind_rows(.id = "Years") |>
+    dplyr::mutate(Species = x$name, .before = 1)
+}) |>
+  dplyr::bind_rows() |>
+  knitr::kable(caption = "Mode, threshold and median length of the reference-fleet longline catch by period.")
+```
+
+The research bottom trawls catch a wider length range than the longline fishery, including small fish (@fig-survey-vs-commercial). The share of the survey catch above the threshold is therefore lower than in the commercial catch, and the fishable-biomass index follows the part of the stock that the fishery exploits. The distributions are kernel density estimates with the same fixed Gaussian bandwidth (`r fl_bw` cm) for both sources. The automatic bandwidth shrinks with sample size and was much narrower for the large reference-fleet sample, which showed the heaping of recorded lengths on particular centimetres as spurious peaks.
+
+```{r}
+#| label: fig-survey-vs-commercial
+#| fig-height: 5.5
+#| fig-cap: !expr 'paste0("Length distributions of ling and tusk in reference-fleet longline catches and in the research bottom-trawl surveys used for the indices (raised numbers), scaled to the same area (Gaussian kernel, bandwidth ", fl_bw, " cm). Dashed line: fishable-length threshold.")'
+lapply(fishable, function(x) dplyr::bind_rows(
+  tibble::tibble(length_cm = x$cl$length_cm, w = 1, source = "Reference-fleet longlines"),
+  tibble::tibble(length_cm = floor(x$survey$length_cm), w = x$survey$raising,
+                 source = "Research bottom trawls")
+) |> dplyr::mutate(species = x$name)) |>
+  dplyr::bind_rows() |>
+  ggplot(aes(length_cm, weight = w, fill = source)) +
+  geom_density(alpha = 0.5, colour = NA, bw = fl_bw) +
+  geom_vline(data = fl_thr, aes(xintercept = threshold), linetype = "dashed") +
+  facet_wrap(~species, ncol = 1, scales = "free") +
+  scale_fill_manual(values = c("#D55E00", "#0072B2"), name = NULL) +
+  labs(x = "Length (cm)", y = "Density") +
+  theme(legend.position = "bottom")
+```
+
+## Gillnet catches
+
+Most of the ling is now caught with gillnets, and gillnets have become the main gear sampled for ling lengths by the reference fleet: gillnets gave `r round(100 * fl_check_share(fishable$ling))` % of the measured ling in `r min(fishable$ling$cl$year)`–`r max(fishable$ling$cl$year)` and `r round(100 * fl_check_share(fishable$ling, fl_recent))` % in `r fl_recent`–`r max(fishable$ling$cl$year)` (tusk: `r round(100 * fl_check_share(fishable$tusk))` and `r round(100 * fl_check_share(fishable$tusk, fl_recent))` %). We therefore checked whether the gillnet length distributions (gear category `r fishable$ling$check_gear`, same areas and years) should be added to the threshold.
+
+Gillnets catch larger fish than longlines (@fig-gillnet-lengths, @tbl-gillnet-thresholds). The same rule applied to the gillnet lengths alone gives `r fishable$ling$thr_check$threshold` cm for ling and `r fishable$tusk$thr_check$threshold` cm for tusk, and the current thresholds already include `r round(100 * mean(fishable$ling$cl_check$length_cm >= fishable$ling$over_cm), 1)` % of the gillnet-caught ling and `r round(100 * mean(fishable$tusk$cl_check$length_cm >= fishable$tusk$over_cm), 1)` % of the gillnet-caught tusk. Because the number of fish measured per gear does not follow the catch, we also computed the threshold of a catch-weighted mixture: each gear's length distribution was normalised and weighted by an assumed gillnet share of the catch (`r paste(round(100 * fl_shares), collapse = ", ")` %), with `fishable_length_mixture()` in `R/fishable_length.R`. The gillnet shares are assumptions; the catch by gear has not been taken from the sales notes.
+
+Adding gillnets would raise the ling threshold to `r paste(range(fl_mixture(fishable$ling)), collapse = "–")` cm, close to the `r fishable$ling$sens_cm` cm of the 50 % rule already run as the threshold sensitivity, and the tusk threshold to `r paste(range(fl_mixture(fishable$tusk)), collapse = "–")` cm. The threshold is meant as the lower bound of the lengths the fishery catches, and longlines, the less size-selective of the two gears, set that bound. The thresholds are therefore kept at the longline values (`r fishable$ling$over_cm` and `r fishable$tusk$over_cm` cm). A higher threshold would also leave fewer survey hauls with fishable ling for an index that is already short of data.
+
+```{r}
+#| label: fig-gillnet-lengths
+#| fig-height: 5.5
+#| fig-cap: !expr 'paste0("Length distributions of ling and tusk in reference-fleet longline and gillnet catches, scaled to the same area (Gaussian kernel, bandwidth ", fl_bw, " cm). Dashed line: fishable-length threshold (from longlines); dotted line: threshold from the gillnet lengths alone.")'
+fl_thr_check <- dplyr::bind_rows(lapply(fishable, function(x)
+  tibble::tibble(species = x$name, threshold = x$thr_check$threshold)))
+lapply(fishable, function(x) dplyr::bind_rows(
+  tibble::tibble(length_cm = x$cl$length_cm, source = "Reference-fleet longlines"),
+  tibble::tibble(length_cm = x$cl_check$length_cm, source = "Reference-fleet gillnets")
+) |> dplyr::mutate(species = x$name)) |>
+  dplyr::bind_rows() |>
+  ggplot(aes(length_cm, fill = source)) +
+  geom_density(alpha = 0.5, colour = NA, bw = fl_bw) +
+  geom_vline(data = fl_thr, aes(xintercept = threshold), linetype = "dashed") +
+  geom_vline(data = fl_thr_check, aes(xintercept = threshold), linetype = "dotted") +
+  facet_wrap(~species, ncol = 1, scales = "free") +
+  scale_fill_manual(values = c("#009E73", "#D55E00"), name = NULL) +
+  labs(x = "Length (cm)", y = "Density") +
+  theme(legend.position = "bottom")
+```
+
+```{r}
+#| label: tbl-gillnet-thresholds
+lapply(fishable, function(x) {
+  by_gear <- list(x$cl$length_cm, x$cl_check$length_cm)
+  thr <- list(x$thr, x$thr_check)
+  gear_rows <- tibble::tibble(
+    Species = x$name, Catch = c(x$gear, x$check_gear),
+    Fish = n_fmt(lengths(by_gear)),
+    `Mode (cm)` = vapply(thr, function(t) as.numeric(t$mode), numeric(1)),
+    `Threshold (cm)` = vapply(thr, function(t) as.numeric(t$threshold), numeric(1)),
+    `At or above current threshold (%)` = vapply(by_gear, function(l) round(100 * mean(l >= x$over_cm), 1), numeric(1))
+  )
+  mix_rows <- tibble::tibble(
+    Species = x$name, Catch = paste0("Mixture, ", round(100 * fl_shares), " % gillnets"),
+    `Threshold (cm)` = fl_mixture(x)
+  )
+  dplyr::bind_rows(gear_rows, mix_rows)
+}) |>
+  dplyr::bind_rows() |>
+  knitr::kable(caption = "Mode and fishable-length threshold of the reference-fleet catches by gear and of catch-weighted longline-gillnet mixtures with assumed gillnet shares of the catch. Last column: share of the fish at or above the current threshold (OVER_CM).")
+```
+
+# Implications for the survey indices
+
+- The indices should cover ICES subareas 1 and 2 only, matching the stock definitions, even though both populations extend south of 62°N.
+- SPiCT smooths the biomass trajectory itself, so the indices given to SPiCT should not be smoothed by the index model (IID spatiotemporal fields with year as a fixed effect), whereas the smoothed AR1 index is used for presentation and comparison with the longline index.
+- Because the fishery (longlines and, for ling, now mainly gillnets) catches larger fish than trawls, an index of fishable biomass (length above a fishery-derived threshold) may track the exploited biomass better than total trawl biomass. This will be tested in the SPiCT project.
+- Bottom trawls sample trawlable ground only, while much of the stock lives on rough bottom fished with longlines. The trawl indices are therefore used for the trend of the stock, and they should be compared with the longline index used in the current advice.
+
+# Sources still to read
+
+1. WGDEEP 2024, 2025 and 2026 report sections on `lin.27.1-2` and `usk.27.1-2` (index standardisation, any survey indices, exploratory SPiCT runs).
+2. The 2025 advice sheets and the 2021 stock annexes in full.
+3. The adopted Norwegian regulation for 2026.
+4. NWWG reports and stock annexes for `lin.27.5a` and `usk.27.5a14`.
+
+# Use of generative AI {.unnumbered}
+
+This document and the associated analyses were created with researcher-supervised generative AI (Claude Opus 5.5, Anthropic), following the [index-wise](https://github.com/DeepWaterIMR/index-wise) and [wise-writing](https://github.com/DeepWaterIMR/wise-writing) knowledge packs of the [Fiskwise](https://deepwaterimr.github.io/fiskwise/) ecosystem. AI was used to search for and summarise the background sources, write code and draft text. The authors specified and checked the analyses; this version has not yet been reviewed and approved by them, and statements marked *(to verify)* have not been checked against the primary sources. The document is compiled with Quarto `r system("quarto --version", intern = TRUE)` and knitr `r packageVersion("knitr")` under `r R.version.string`, and the fishable-length section is reproducible from the IMR Biotic database.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+# Appendix {.appendix}
+
+```{r fl-appendix, code = readLines(here::here("R", "fishable_length.R")), eval = FALSE, echo = TRUE}
+#| lst-label: lst-fishable-length
+#| lst-cap: "Fishable-length functions."
+#| code-fold: true
+#| code-summary: "Show fishable-length functions"
+```

@@ -1,0 +1,112 @@
+---
+title: "Ling — cross-validation block size comparison"
+subtitle: "Model selection with correlation-range blocks and with distance-matched blocks"
+format:
+  html:
+    toc: true
+    toc-title: "Ling — block size comparison"
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: true
+    fig-format: jpeg
+    fig-dpi: 160
+    embed-resources: true
+execute:
+  fig-width: 6.69
+  warning: false
+  message: false
+author:
+  - name: Mikko Vihtakari
+    email: mikko.vihtakari@hi.no
+    affiliations:
+    - ref: imr
+    corresponding: true
+affiliations:
+  - id: imr
+    name: Institute of Marine Research
+    city: Tromsø
+    country: Norway
+date: today
+date-format: "YYYY-MM-DD"
+published-title: "Version"
+lang: en-US
+bibliography:
+  - ../../assets/references.bib
+csl: ../../assets/ices_jms.csl
+---
+
+```{r setup}
+knitr::opts_knit$set(root.dir = here::here())
+index_species <- "ling"
+source(here::here("R", "0_setup.R"))
+source(here::here("R", "report_helpers.R"))
+source(here::here("R", "validation", "stage_lib.R"))
+sp <- cfg$SPECIES_NAME %||% "Ling"
+# The two selections: blocks as wide as the largest Matérn range of the base model (the design
+# until 2026-12-08, archived) and the distance-matched blocks, both with the same candidates.
+dirs <- c(range = "selection-cvrange", matched = "selection-cv100km")
+block_of <- vapply(dirs, function(d) attr(readRDS(file.path(out_dir, d, "cv-folds.rds")), "block_km"), numeric(1))
+lab <- c(range = paste0("Correlation range (", block_of[["range"]], " km)"),
+         matched = paste0("Distance-matched (", block_of[["matched"]], " km)"))
+cmp <- compare_selections(index_species, unname(dirs)) |>
+  dplyr::mutate(blocks = factor(lab[match(.data$selection, dirs)], lab))
+stages <- c(mesh = "1 Mesh", fields = "2 Random fields", geometry = "3 Geometry", fixed = "4 Fixed effects", family = "5 Family")
+decisions <- cmp |>
+  dplyr::group_by(.data$stage, .data$blocks) |>
+  dplyr::summarise(best = .data$model[.data$best][1], selected = .data$model[.data$selected][1], .groups = "drop") |>
+  tidyr::pivot_wider(names_from = "blocks", values_from = c("best", "selected")) |>
+  dplyr::mutate(stage = factor(stages[.data$stage], stages)) |>
+  dplyr::arrange(.data$stage)
+sel_cols <- paste0("selected_", lab)
+changed <- decisions$stage[which(decisions[[sel_cols[1]]] != decisions[[sel_cols[2]]])]
+```
+
+# Purpose
+
+The model selection of [*`r sp` — model validation & selection*](`r index_species`-5-validate.html) uses space–time block cross-validation with `r block_of[["matched"]]` km blocks, chosen by nearest-neighbour distance matching so that the held-out hauls are about as far from the training hauls as the grid cells of the index are from the hauls [@mila2022; @linnenbrink2024]. An earlier version used blocks as wide as the largest spatial correlation (Matérn) range of the base model, `r block_of[["range"]]` km, a common rule for block cross-validation [@roberts2017; @valavi2019]. This document compares the selection with the two block sizes. It is a sensitivity analysis and is not needed to follow the selection.
+
+Both selections ran stages 1–5 with the same candidates and the same decision rules, so they differ only in the folds. The candidates are those of the earlier design of the fixed-effect stage (each term dropped in turn, a cruise-series factor added, gear type replaced by the trawl model, a quadratic instead of the depth smooth); the current selection uses a full-model design for that stage and is not compared here. Each stage started from the model that its own selection carried from the previous stage, so a different decision in one stage changes the incoming model of the later ones.
+
+# Results
+
+`r if (length(changed)) paste0("The selected model differs in ", if (length(changed) == 1) "one stage" else paste(length(changed), "stages"), ": ", paste(tolower(sub("^[0-9] ", "", changed)), collapse = ", "), " (@tbl-block-decisions).") else "The selected model is the same in every stage (@tbl-block-decisions)."` The best candidate by cross-validation differs more often than the selected one, because the one-SE rule selects the simplest candidate among those that the cross-validation cannot separate. Larger blocks make held-out hauls farther from the training data, which penalises candidates that rely on local structure and widens the uncertainty of the comparisons (@fig-block-delta).
+
+```{r}
+#| label: tbl-block-decisions
+#| tbl-cap: "Best candidate by cross-validation (highest ELPD) and selected candidate (decision rule) in each stage, with correlation-range blocks and with distance-matched blocks."
+tab <- decisions |>
+  dplyr::select("stage", paste0("best_", lab[1]), sel_cols[1], paste0("best_", lab[2]), sel_cols[2])
+names(tab) <- c("Stage", "Best, range blocks", "Selected, range blocks", "Best, matched blocks", "Selected, matched blocks")
+knitr::kable(tab)
+```
+
+```{r}
+#| label: fig-block-delta
+#| fig-height: 8
+#| fig-cap: "Cross-validated ELPD of each candidate relative to the best of its stage (ΔELPD ± paired SE) with the two block sizes. Filled points are the selected candidates. ELPD values are not comparable between the block sizes, only the differences within a stage."
+cmp_plot <- cmp |>
+  dplyr::mutate(stage = factor(stages[.data$stage], stages),
+                model = stats::reorder(.data$model, .data$delta_elpd, FUN = max))
+ggplot2::ggplot(cmp_plot, ggplot2::aes(.data$delta_elpd, .data$model, colour = .data$blocks)) +
+  ggplot2::geom_vline(xintercept = 0, linetype = 2, colour = "grey50") +
+  ggplot2::geom_errorbarh(ggplot2::aes(xmin = .data$delta_elpd - .data$se, xmax = .data$delta_elpd + .data$se),
+                          height = 0, position = ggplot2::position_dodge(width = 0.6)) +
+  ggplot2::geom_point(ggplot2::aes(shape = .data$selected), fill = "white", size = 1.8,
+                      position = ggplot2::position_dodge(width = 0.6)) +
+  ggplot2::scale_shape_manual(values = c(`TRUE` = 16, `FALSE` = 21), guide = "none") +
+  ggplot2::facet_grid(stage ~ ., scales = "free_y", space = "free_y") +
+  ggplot2::labs(x = "ΔELPD", y = NULL, colour = NULL) +
+  ggplot2::theme_bw(base_size = 8) +
+  ggplot2::theme(legend.position = "bottom", strip.text.y = ggplot2::element_text(angle = 0))
+```
+
+# Software and reproducibility
+
+This document and the associated analyses were created with researcher-supervised generative AI (Claude Opus 5.5, Anthropic), following the [index-wise](https://github.com/DeepWaterIMR/index-wise) and [wise-writing](https://github.com/DeepWaterIMR/wise-writing) knowledge packs of the [Fiskwise](https://deepwaterimr.github.io/fiskwise/) ecosystem. The authors designed the study and specified and checked the analyses, and they take full responsibility for the content; this version of the AI-assisted text has not yet been reviewed and approved by them.
+
+Both selections were computed on the IMR server Eucleia with `R/validation/run_species.sh` (the distance-matched one through `R/validation/run_block_sensitivity.sh`); the stage results are in `data/output/`r cfg$SPECIES_SLUG`/selection-cvrange/` and `data/output/`r cfg$SPECIES_SLUG`/selection-cv100km/`. This document only reads them.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

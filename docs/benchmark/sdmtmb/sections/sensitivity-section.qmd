@@ -1,0 +1,95 @@
+<!-- Included by the species reports (<sp>-6-report.qmd). Sensitivity refits of the total and fishable
+biomass (IID) indices: data subsets, response with a swept-area offset, cod-trawl width, fishable threshold,
+survey-specific dispersion, smooth of tow distance, 0.5 nmi distance limit. -->
+
+## Sensitivity analyses {#sec-sens}
+
+```{r sens}
+sens_variants <- c("coastal-sq2", "major-series", "offset", "gear-width-door", "fishable-threshold", "survey-dispersion",
+                  "distance-smooth", "min-distance-0.5")
+sens <- purrr::compact(stats::setNames(lapply(sens_variants, function(v) read_report_cache(ctx, paste0("sens-", v))), sens_variants))
+sens_tab <- purrr::imap_dfr(sens, function(x, v) dplyr::mutate(sensitivity_change(x), variant = v, label = x$label %||% "Without CoastalS sample-quality 2",
+                                                               product = x$product %||% total, removed = x$removed, all_ok = x$all_ok))
+# Leaving out the Other surveys (from the leave-one-survey-out refits) in the same terms
+loso_other <- read_report_cache(ctx, "loso")
+other_tab <- if (!is.null(loso_other) && "Other" %in% loso_other$index$id) {
+  x <- list(full = loso_other$full, index = dplyr::filter(loso_other$index, id == "Other"))
+  dplyr::mutate(sensitivity_change(x), variant = "no-other", label = "Without the Other surveys",
+                product = total, removed = sum(dt$cruiseseries == "Other"),
+                all_ok = loso_other$influence$all_ok[loso_other$influence$id == "Other"])
+}
+sens_all <- dplyr::bind_rows(sens_tab, other_tab)
+sens_of <- function(v, col) sens_all[[col]][sens_all$variant == v]
+sens_disp <- sens[["survey-dispersion"]]
+disp_big <- if (!is.null(sens_disp$disp)) dplyr::filter(sens_disp$disp, positive >= 30)
+```
+
+The model choices and the data selection were tested by refitting a model with one change at a time, with the same specification and mesh, and comparing its index with the index of the model fitted to all data. Only the trend is compared, because the level of a survey index depends on such choices and is not used in the assessment (see [Leave-one-survey-out](#leave-one-survey-out)): the **level ratio** is the geometric mean ratio of the two indices, and the **trend change** is the geometric mean absolute deviation of the yearly log ratios from their mean, zero for a pure change of level. The changes are:
+
+- **Without CoastalS sample-quality 2.** The coastal survey keeps hauls placed on acoustic registrations (in its early years of saithe), assuming that `r sp_lc` was sampled at random with respect to those registrations (`r selection_link`); the refit leaves them out.
+- **Major series only.** Only the coastal survey, the winter survey and the ecosystem survey, the series with the most hauls; the smaller series and the irregular `Other` surveys, which hold a large share of the early hauls, are left out.
+- **Without the Other surveys.** The leave-one-survey-out refit without `Other` ([Leave-one-survey-out](#leave-one-survey-out)).
+`r if (identical(ctx$effort, "offset")) "- **Density response (as in the model selection).** The report models the catch with the log swept area as an offset; the refit uses the swept-area density without an offset, the response on which the model selection compared its candidates. With the Poisson-link family the two differ: with the density response, a short and a long empty tow carry the same information about the encounter probability." else "- **Catch with swept-area offset.** The response is the catch (kg) with the log swept area as an offset, in the Poisson-link version of the selected family, so that the length of the tow also enters the probability of catching the species. With the swept-area density response, a short and a long empty tow carry the same information about the encounter probability."`
+- **Cod-trawl width from the door spread.** The swept area uses an effective width of `r cfg$GEAR_WIDTH` m for the Campelen shrimp trawl and wider widths for the cod trawls, scaled by the ratio of their wing spread to Campelen's (`r paste0(names(cfg$GEAR_WIDTHS), " ", unlist(cfg$GEAR_WIDTHS), " m", collapse = ", ")`; `r selection_link`). The refit scales them by the ratio of the door spreads instead (`r paste0(names(cfg$GEAR_WIDTHS_DOOR), " ", unlist(cfg$GEAR_WIDTHS_DOOR), " m", collapse = ", ")`), as if the doors and sweeps herded `r sp_lc` into the trawl path; this changes the density of the `r n_fmt(sum(dt$geartype == "Cod"))` cod-trawl hauls (`r n_fmt(sum(dt$geartype == "Cod" & dt$value > 0))` with `r sp_lc`).
+- **Fishable threshold.** The fishable biomass index with the threshold of the 50 %-of-mode rule (`r cfg$SENSITIVITY_OVER_CM` cm instead of `r cfg$OVER_CM` cm; `r background_link`), the fishable share of each haul recomputed from the length data.
+- **Survey-specific dispersion.** The final model has one dispersion parameter for the positive catches of all survey series; the refit gives each series its own (sdmTMB `dispformula = ~ fsurvey`), in case the series differ in how variable their catches are (@tbl-report-resid-series).
+- **Smooth of tow distance.** Dividing the catch by the swept area, or using it as an offset, assumes that the catch grows in proportion to the tow length: at the same density, a 30-minute tow catches twice as much as a 15-minute tow. The surveys mix tows of about 15 and 30 minutes in proportions that change between years (`r data_link`), so a catch that does not grow in proportion to the tow length (fish herded ahead of the trawl, or a saturating trawl) could move the trend. The refit adds a penalised smooth of the tow distance, `s(distance)`, to both model components on top of the offset. It picks up any effect of distance that the offset leaves, and collapses to a straight line, or to no effect, when the data do not support more. Tow distance stands for tow length rather than duration, because the swept area is built from it, it is never missing, and the tow speed varies little (the logarithms of distance and duration correlate at r = `r sprintf("%.2f", stats::cor(log(dt$distance), log(dt$duration_min), use = "complete.obs"))`). The index is predicted for a tow of median length.
+- **Tow distance at least 0.5 nmi.** The lower limit of the tow-distance filter raised from 0.3 to 0.5 nmi (`r selection_link`), which leaves out the shortest tows, the most sensitive to errors in the recorded distance.
+
+```{r sens-tow}
+sens_ds <- sens[["distance-smooth"]]
+sens_md <- sens[["min-distance-0.5"]]
+aic_word <- function(x) if (x < -2) "better" else if (x > 2) "worse" else "no clear difference"
+smooth_txt <- function(sm) paste0(sm$component, " component ", sprintf("%.2f", sm$estimate), " (95 % CI ",
+                                  sprintf("%.2f", sm$conf.low), " to ", sprintf("%.2f", sm$conf.high), "; SD of the wiggly part ",
+                                  sprintf("%.2f", sm$smooth_sd), ")")
+eff_ds <- sens_ds$effect
+```
+
+`r if (!is.null(sens_ds$smooth)) paste0("With the smooth of tow distance the AIC changes by ", sprintf("%.1f", sens_ds$delta_aic), " (", aic_word(sens_ds$delta_aic), "). The linear part of the smooth (on the link scale, for the scaled basis of the smooth, so its sign and CI matter rather than its size) is, for the ", list_values(smooth_txt(sens_ds$smooth)), "; a linear part near zero with a wiggly SD near zero means that the offset accounts for tow length. Relative to a tow of median length (", sprintf("%.2f", stats::median(dt$distance)), " nmi), the predicted density ranges from ", sprintf("%.2f", min(eff_ds$rel)), " to ", sprintf("%.2f", max(eff_ds$rel)), " times along the observed distances (@fig-report-distance-effect), and the trend of the index changes by ", pct(sens_of("distance-smooth", "trend_change")), if (!isTRUE(sens_ds$all_ok)) " (the refit converged but does not pass all sanity checks)" else "", ".") else ""` `r if (!is.null(sens_md)) paste0("Raising the lower distance limit to 0.5 nmi removes ", n_fmt(sens_md$removed), " hauls (", n_fmt(sens_md$removed_positive), " with ", sp_lc, ") and changes the trend by ", pct(sens_of("min-distance-0.5", "trend_change")), if (!isTRUE(sens_md$all_ok)) " (the refit converged but does not pass all sanity checks)" else "", ".") else ""`
+
+```{r}
+#| label: fig-report-distance-effect
+#| eval: !expr '!is.null(eff_ds)'
+#| fig-height: 3
+#| fig-cap: !expr 'paste0("Effect of tow distance on the predicted density of ", sp_lc, " left after the swept-area offset, from the refit with a smooth of tow distance, relative to a tow of median length (logarithmic y-axis), for the combined density and each model component. Bands: 95 % confidence intervals of the distance effect alone. A flat line at 1 means that the catch grows in proportion to the tow length. Ticks: tow distances of the hauls with ", sp_lc, ".")'
+eff_long <- dplyr::bind_rows(
+  dplyr::transmute(eff_ds, distance, panel = "Combined", rel, lwr, upr),
+  if ("lwr1" %in% names(eff_ds)) dplyr::transmute(eff_ds, distance, panel = "Encounter", rel = rel1, lwr = lwr1, upr = upr1),
+  if ("lwr2" %in% names(eff_ds)) dplyr::transmute(eff_ds, distance, panel = "Positive", rel = rel2, lwr = lwr2, upr = upr2)) |>
+  dplyr::mutate(panel = factor(panel, c("Combined", "Encounter", "Positive")))
+ggplot2::ggplot(eff_long, ggplot2::aes(distance, rel)) +
+  ggplot2::geom_hline(yintercept = 1, colour = "grey60") +
+  ggplot2::geom_ribbon(ggplot2::aes(ymin = lwr, ymax = upr), alpha = 0.2) +
+  ggplot2::geom_line() +
+  ggplot2::geom_rug(data = dplyr::filter(dt, value > 0, distance >= min(eff_ds$distance), distance <= max(eff_ds$distance)),
+                    ggplot2::aes(x = distance), inherit.aes = FALSE, sides = "b", alpha = 0.2,
+                    length = ggplot2::unit(0.02, "npc")) +
+  ggplot2::facet_wrap(~panel, nrow = 1) +
+  ggplot2::scale_y_log10() +
+  ggplot2::labs(x = "Tow distance (nmi)", y = "Relative to the median tow") +
+  ggplot2::theme_bw(base_size = 9)
+```
+
+`r if (!is.null(disp_big) && nrow(disp_big)) paste0("With survey-specific dispersion the AIC changes by ", sprintf("%.1f", sens_disp$delta_aic), " (", if (sens_disp$delta_aic < -2) "better" else if (sens_disp$delta_aic > 2) "worse" else "no clear difference", "). The coefficient of variation of a positive catch implied by the dispersion ranges from ", sprintf("%.2f", min(disp_big$cv)), " (", disp_big$series[which.min(disp_big$cv)], ") to ", sprintf("%.2f", max(disp_big$cv)), " (", disp_big$series[which.max(disp_big$cv)], ") in the series with at least 30 hauls with ", sp_lc, ", and the trend of the index changes by ", pct(sens_of("survey-dispersion", "trend_change")), if (!isTRUE(sens_disp$all_ok)) "; the refit does not pass all sanity checks" else "", ". ", if (sens_of("survey-dispersion", "trend_change") < 0.05) "The final model keeps one dispersion parameter: like the model selection, it prefers the simpler model, and survey-specific dispersion adds a parameter per series without changing the trend." else "The trend depends on the dispersion structure, so survey-specific dispersion should be considered for the final model.") else ""`
+
+`r if (nrow(sens_all)) paste0("The trend changes by ", list_values(paste0(pct(sens_all$trend_change), " (", lc_first(sens_all$label), ")")), " (@tbl-report-sens, @fig-report-sens).", if (any(!sens_all$all_ok %in% TRUE)) paste0(if (sum(!sens_all$all_ok %in% TRUE) == 1) " The refit " else " The refits ", list_values(lc_first(sens_all$label[!sens_all$all_ok %in% TRUE])), if (sum(!sens_all$all_ok %in% TRUE) == 1) " does" else " do", " not pass all sanity checks, so ", if (sum(!sens_all$all_ok %in% TRUE) == 1) "its comparison is" else "their comparisons are", " indicative.") else "", " A trend change below about 5 % is small compared with the standard error of the annual index; larger changes show which years depend on the choice (column Year of the table).") else "The sensitivity refits have not been computed yet."`
+
+```{r}
+#| label: tbl-report-sens
+#| eval: !expr 'nrow(sens_all) > 0'
+#| tbl-cap: "Sensitivity of the indices to single changes. Index: the index that was refitted. Hauls removed: hauls left out of the data. Level: geometric mean ratio of the refitted index to the index with all data. Trend change: geometric mean absolute deviation of the yearly log ratios from their mean. Year: year of the largest deviation. Sanity: the refit passed all sanity checks."
+sens_all |>
+  dplyr::transmute(Change = label, Index = lc_first(product), `Hauls removed` = n_fmt(removed),
+                   Level = round(level_ratio, 2), `Trend change` = pct(trend_change), Year = year_max,
+                   Sanity = all_ok) |>
+  knitr::kable()
+```
+
+```{r}
+#| label: fig-report-sens
+#| eval: !expr 'length(sens) > 0'
+#| fig-height: !expr 2.6 * ceiling(length(sens) / 2) + 0.6
+#| fig-cap: !expr 'paste0("Sensitivity refits of the ", sp_lc, " indices (orange) against the index fitted to all data (black), each divided by its mean so that the panels compare the trends. Bands: 95 % confidence intervals.")'
+plot_sensitivity_refits(sens, ncol = 2, base_size = 9)
+```

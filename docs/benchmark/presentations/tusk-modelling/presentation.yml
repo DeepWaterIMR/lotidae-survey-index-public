@@ -1,0 +1,20 @@
+project:
+  title: "A spatiotemporal survey index for tusk"
+  subtitle: "sdmTMB model, selection and index for usk.27.1-2"
+  authors:
+    - "Mikko Vihtakari"
+  organisation: "Institute of Marine Research"
+  ai_model: "Claude Opus 5.5"
+  meeting: "WKBMSYSPiCT5 data meeting"
+  date: "2026-12-07"
+  story: "The tusk index follows the ling method; its trend is robust across model alternatives, but the total model fails two sanity checks through a collapsed field, and the choice between the total and fishable index is open."
+
+data:
+  adapter: "project-script"
+  summary_file: null
+  inputs:
+    deck_inputs: "../R/deck_inputs.R"
+    model_deck_inputs: "../R/model_deck_inputs.R"
+
+render:
+  output_file: "tusk-survey-index-model-wkbmsyspict5-2026-12-07.html"

@@ -1,0 +1,534 @@
+---
+format:
+  revealjs:
+    theme:
+      - default
+      - assets/theme.scss
+    width: 1600
+    height: 900
+    center: false
+    slide-number: c/t
+    hash: true
+    menu: true
+    progress: true
+    controls: true
+    transition: fade
+    embed-resources: true
+    include-after-body: assets/qa-fragments.html
+execute:
+  echo: false
+  warning: false
+  message: false
+params:
+  config_file: "presentation.yml"
+  project_root: "."
+  install_missing_packages: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Every figure, specification and result title of this deck is computed from config.yaml and
+# the rendered model documents (validate, report; ../R/deck_inputs.R). Numbers come from the
+# document tables (doc_table()) or from their text (doc_match(), which stops if the wording
+# changes). After a model change: rerun the documents, copy the HTMLs here, rerender this deck.
+index_species <- "ling"
+source("../R/deck_inputs.R")
+source("../R/model_deck_inputs.R")
+source("R/presentation_helpers.R")
+
+knitr::opts_chunk$set(dev = "png", dev.args = list(bg = "transparent"), dpi = 96, fig.retina = 1)
+dir.create("assets/generated", recursive = TRUE, showWarnings = FALSE)
+pcfg <- read_presentation_config(params$config_file, params$project_root)
+
+conclusion_background_file <- "assets/generated/conclusion-background.png"
+grDevices::png(conclusion_background_file, width = 2000, height = 540, bg = "transparent")
+graphics::par(mar = rep(0, 4))
+graphics::plot.new()
+graphics::plot.window(xlim = c(0, 1), ylim = c(0, 1), xaxs = "i", yaxs = "i")
+conclusion_x <- seq(0, 1, length.out = 200)
+graphics::polygon(c(conclusion_x, 1, 0), c(0.22 + 0.06 * sin(conclusion_x * 5 * pi), 0, 0), col = "#dcecef", border = NA)
+graphics::lines(conclusion_x, 0.22 + 0.06 * sin(conclusion_x * 5 * pi), col = "#449bcf", lwd = 6)
+grDevices::dev.off()
+
+# Model specification from config.yaml (written there by the model selection) --------------
+fm <- cfg$FINAL_MODEL
+terms_txt <- and_list(model_terms(fm))
+family_txt <- family_label(fm$FAMILY)
+poisson_link <- grepl("poisson_link", fm$FAMILY)
+offset_model <- identical(fm$EFFORT, "offset")
+family_response_txt <- if (offset_model) paste(family_txt, "(catch + offset)") else family_txt
+st_txt <- spatiotemporal_label(fm$SPATIOTEMPORAL)
+smoothed_txt <- spatiotemporal_label(cfg$SMOOTHED_SPATIOTEMPORAL)
+mesh_km <- fm$MESH_CUTOFF_KM
+grid_km <- cfg$GRID_KM
+ref_month <- month_label()
+spict_index <- cfg$SPICT_RECOMMENDED_INDEX
+spict_short <- if (is.null(spict_index)) NULL else tolower(sub(" \\(IID\\)", "", spict_index))
+yes_no <- function(x) if (isTRUE(x) || identical(x, "on")) "yes" else if (identical(x, "off") || isFALSE(x)) "no" else paste(unlist(x), collapse = " / ")
+fmt_pct <- function(x) paste0(round(100 * x), " %")
+
+# Selection (document 5): the text of each stage ---------------------------------------------
+# The stage headings appear in the table of contents and in the body; take the body (last).
+stage_section <- function(n) {
+  txt <- doc_plain("validate")
+  starts <- gregexpr(sprintf("Stage %d — ", n), txt, fixed = TRUE)[[1]]
+  if (starts[1] < 0) stop("Stage ", n, " not found in the validation document.")
+  sec <- substr(txt, max(starts), nchar(txt))
+  nxt <- regexpr("(Stage [0-9] — |Selected specification)", substr(sec, 10, nchar(sec)))
+  if (nxt > 0) sec <- substr(sec, 1, nxt + 8)
+  sec
+}
+stage_match <- function(n, pattern) {
+  m <- regmatches(stage_section(n), regexec(pattern, stage_section(n), perl = TRUE))[[1]]
+  if (length(m)) m[-1] else NULL
+}
+# Cross-validated gain of the best candidate over the incoming model, if another one ranked best.
+stage_gain <- function(n) {
+  m <- stage_match(n, "ranked (.+?) highest \\(ΔELPD \\+([0-9.]+) ± ([0-9.]+) relative to the incoming model\\)")
+  if (is.null(m)) "incoming model ranked best" else sprintf("%s: ΔELPD +%s ± %s", m[1], m[2], m[3])
+}
+mesh_ref <- stage_match(1, "best cutoff by ELPD among those that pass the sanity checks is ([0-9]+) km")
+grid_mard <- stage_match(6, sprintf("([0-9.]+) %% for %d km", grid_km))
+st_best <- stage_match(2, "Cross-validation ranked (.+?) highest \\(ΔELPD \\+([0-9.]+) ± ([0-9.]+) relative to the incoming model\\)")
+
+spec_tab <- tibble::tribble(
+  ~Stage, ~Selected, ~Evidence,
+  "1 Mesh", paste(mesh_km, "km cutoff"), paste0("best ELPD: ", mesh_ref %||% "?", " km; coarsest equivalent kept"),
+  "2 Random fields", paste0("spatial: ", yes_no(fm$SPATIAL), "; spatiotemporal: ", st_txt), "SPiCT needs a year factor and IID fields",
+  "3 Geometry", if (isTRUE(fm$ANISOTROPY)) "anisotropic" else "isotropic", stage_gain(3),
+  "4 Fixed effects", paste("year +", terms_txt), stage_gain(4),
+  "5 Family", family_response_txt, stage_gain(5),
+  "6 Grid", paste(grid_km, "km cells"), paste0("index within ", grid_mard %||% "?", " % of a 5 km grid")
+)
+
+# Report (document 6): tables -------------------------------------------------------------
+idx_tot <- doc_table("report", "tbl-report-index-total") |>
+  dplyr::transmute(year = as.integer(Year), index = num(`Index (t)`), cv = num(CV))
+idx_fish <- doc_table("report", "tbl-report-index-fishable") |>
+  dplyr::transmute(year = as.integer(Year), fishable = num(`Index (t)`), cv = num(CV))
+peak_year <- idx_tot$year[which.max(idx_tot$index)]
+low_year <- idx_tot$year[which.min(idx_tot$index)]
+last5_ratio <- mean(utils::tail(idx_tot$index, 5)) / mean(idx_tot$index)
+cv_total <- stats::median(idx_tot$cv)
+cv_fish <- stats::median(idx_fish$cv)
+fish_over <- dplyr::inner_join(idx_tot, idx_fish, by = "year") |>
+  dplyr::filter(fishable > index) |>
+  dplyr::pull(year)
+idx_years <- range(idx_tot$year)
+
+loso <- doc_table("report", "tbl-report-loso") |>
+  dplyr::transmute(series = Series, level = num(Level), trend = num(`Trend change`))
+loso_max <- dplyr::slice_max(loso, trend, n = 1, with_ties = FALSE)
+sens <- doc_table("report", "tbl-report-sens") |>
+  dplyr::transmute(change = Change, level = num(Level), trend = num(`Trend change`) / 100)
+sens_max <- dplyr::slice_max(sens, trend, n = 1, with_ties = FALSE)
+
+# Report (document 6): numbers from the text ----------------------------------------------
+sim_out <- num(doc_match("report", "outside the 95 % range of the simulations in ([0-9]+)% of the years \\(total biomass \\(IID\\)\\).*?mean density in ([0-9]+)% \\(total biomass \\(IID\\)\\)"))
+resid_skew <- doc_match("report", "skewness of ([0-9.]+) \\(total biomass \\(IID\\)\\)")
+mohn <- doc_match("report", "Mohn’s ρ is ([-0-9.]+) for the total biomass \\(IID\\) index and ([-0-9.]+) for the fishable")
+survey_r <- doc_match("report", "the log survey indices correlate with the log compiled index by r = (.+?) \\(Figure")
+survey_r_range <- paste(range(num(regmatches(survey_r, gregexpr("-?[0-9.]+(?= \\()", survey_r, perl = TRUE))[[1]])), collapse = "–")
+survey_cv <- doc_match("report", "Their median CV is (.+?), against ([0-9]+)% for the compiled index")
+region <- doc_match("report", "The ([A-Z][A-Za-z ]+?) holds on average ([0-9]+)% of the index, followed by ([A-Z][A-Za-z ]+?) \\(([0-9]+)%\\)")
+region_share <- num(region[2]) + num(region[4])
+cruise_flag <- num(doc_match("report", "Of the ([0-9]+) tested cruises, ([0-9]+) are flagged"))
+cruise_year <- doc_match("report", "in the direction of the influence of the flagged cruises? in (.+?) \\(more than")
+loso_tab <- doc_table("report", "tbl-report-loso")
+loso_other_year <- loso_tab$`Year of max change`[loso_tab$Series == "Other"]
+cruise_tab <- doc_table("report", "tbl-report-cruise-flag") |>
+  dplyr::mutate(influence = num(Influence), leverage = num(Leverage))
+cruise_infl_series <- unique(cruise_tab$Series[cruise_tab$influence >= 0.1 & cruise_tab$leverage >= 2])
+range_km <- doc_match("validate", "Matérn range, the distance at which.*? of ([0-9]+) km \\(95 % CI [^)]*\\) in the encounter component and ([0-9]+) km")
+sim_within <- paste(unique(sort(100 - sim_out)), collapse = "–")
+n_hauls_txt <- doc_match("report", "The models use ([0-9  ]+) hauls from ([0-9]{4}) to ([0-9]{4})")
+
+# Figures from the rendered documents (charts: every near-white pixel removed) --------------
+fig_index <- doc_figure("report", "fig-report-index", transparent = "all")
+fig_effects <- doc_figure("report", "fig-report-effects", transparent = "all")
+fig_fields <- doc_figure("validate", "fig-validate-fields")
+fig_folds <- doc_figure("validate", "fig-validate-cv-fold-map", transparent = "all")
+fig_qq <- doc_figure("report", "fig-report-qq", transparent = "all")
+fig_sim <- doc_figure("report", "fig-report-sim", transparent = "all")
+fig_region <- doc_figure("report", "fig-report-region", transparent = "all")
+fig_region_map <- doc_figure("report", "fig-report-region-map", transparent = "all")
+fig_retro <- doc_figure("report", "fig-report-retro", transparent = "all")
+fig_survey <- doc_figure("report", "fig-report-survey-index", transparent = "all")
+fig_survey_scatter <- doc_figure("report", "fig-report-survey-scatter", transparent = "all")
+fig_loso <- doc_figure("report", "fig-report-loso", transparent = "all")
+fig_cruise <- doc_figure("report", "fig-report-cruise", transparent = "all")
+
+# Figures drawn from the report caches (../R/model_deck_inputs.R; transparent maps) ----------
+total_product <- names(rep_ctx$products)[1]
+fig_principle <- save_fig(plot_index_principle(peak_year), "principle", 15, 5.2)
+fig_mesh <- save_fig(plot_deck_mesh(), "mesh", 7, 7.5)
+fig_grid <- save_fig(plot_deck_grid(), "grid", 7, 7.5)
+fig_mean_map <- save_fig(plot_deck_mean_maps(), "mean-map", 14, 6.6)
+fig_omega <- save_fig(plot_deck_omega(total_product), "omega", 10, 6.6)
+fig_epsilon1 <- save_fig(plot_deck_epsilon(total_product, 1), "epsilon-1", 15, 6.4)
+fig_epsilon2 <- save_fig(plot_deck_epsilon(total_product, 2), "epsilon-2", 15, 6.4)
+fig_sens <- save_fig(plot_deck_sensitivity(ncol = 3), "sens", 15, 6.3)
+
+fold_caption <- doc_caption("validate", "fig-validate-cv-fold-map")
+block_km <- regmatches(fold_caption, regexpr("[0-9]+(?= km block)", fold_caption, perl = TRUE))
+```
+
+## {#title-slide .title-slide}
+
+::: {.title-art}
+![](`r fig_index`){fig-alt="Survey biomass indices of ling."}
+:::
+
+::: {.title-kicker}
+`r pcfg$project$meeting`
+:::
+
+::: {.title-heading}
+`r pcfg$project$title`
+:::
+
+::: {.title-subtitle}
+`r pcfg$project$subtitle`
+:::
+
+::: {.title-footer style="margin-top: 1.6rem;"}
+::: {.title-logo-wrap}
+<img src="assets/HI_logo_farger_engelsk.png" class="title-logo" alt="Institute of Marine Research logo" />
+:::
+
+::: {.title-meta}
+`r paste(pcfg$project$authors, collapse = ", ")`
+
+`r pcfg$project$organisation`
+
+`r pcfg$project$date`
+:::
+:::
+
+::: {.notes}
+**0:30.** How the survey hauls of the previous talk become an index: the model in brief, how it was selected, how it was checked, and the index proposed for SPiCT. The method follows Vihtakari et al. (2026, ICES JMS) and is the same as in the other IMR survey indices for this benchmark, so the concepts are only summarised here.
+:::
+
+## From hauls to an index: predict density in every cell, then sum {#principle .wide-figure data-section="Model"}
+
+![](`r fig_principle`){width="100%" fig-alt="Hauls, spatial field, spatiotemporal field and predicted density of ling in one year, and the resulting index."}
+
+::: {.takeaway}
+Density = exp(year + depth + spatial field + yearly field) · Index~y~ = Σ cell area × density~y~
+:::
+
+::: {.notes}
+**2:00.** The survey index principle, shown for `r peak_year`, the peak year. Left: the hauls of that year (orange: catch rate, area proportional; crosses: no ling). The model explains density by a year effect and depth (fixed effects), a spatial random field that is the same in all years (where ling are more or less common than depth predicts), and a spatiotemporal field for each year (how that year differs). Fields shown are those of the encounter component; the delta model has a second set for the catch size. With these, density is predicted in every grid cell, also where no haul was taken that year, and summed over the cells to give one index value (right). Unlike the stratified swept-area index, each grid cell acts as its own stratum and empty strata are filled by the model.
+:::
+
+## The index is predicted density summed over `r grid_km` km cells each year {#workflow .text-figure data-section="Model"}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+1. **sdmTMB fit:** `r n_hauls_txt[1]` hauls, `r n_hauls_txt[2]`–`r n_hauls_txt[3]`; fields on a `r mesh_km` km mesh
+2. **Predict:** every `r grid_km` km cell, every year, for `r ref_month`
+3. **Sum:** density × cell area → index (t), bias-corrected
+:::
+
+::: {.figure-panel}
+::: {.r-stack}
+::: {.fragment .fade-out fragment-index=1}
+![](`r fig_mesh`){height="700px" fig-alt="Triangulation mesh of the ling model with the haul positions."}
+:::
+
+::: {.fragment .fade-in fragment-index=1}
+![](`r fig_grid`){height="700px" fig-alt="Prediction grid coloured by depth."}
+:::
+:::
+:::
+::::
+
+::: {.notes}
+**1:30.** First the mesh: the random fields are estimated at its vertices (`r mesh_km` km minimum distance) and interpolated within the triangles; red: haul positions. Then the prediction grid: `r grid_km` km cells of the prediction region, coloured by depth, on which the fitted model predicts density for each year. Because the index is a sum over this fixed grid, it does not depend on where the surveys happened to fish in a given year. The level depends on the reference month, gear and swept-area width; only the trend is used by SPiCT.
+:::
+
+## Density = encounter × catch size, from year, `r terms_txt` and fields {#model .edge-figure data-section="Model"}
+
+::: {.edge-figure-text}
+- `r family_txt`
+`r if (offset_model) "- Catch (kg) with log swept area as offset" else "- Response: swept-area density"`
+- Year factor: each year from its own hauls
+- Spatial field; spatiotemporal fields `r st_txt`
+- Gear and month dropped
+:::
+
+::: {.edge-figure-panel}
+![](`r fig_effects`){fig-alt="Conditional depth effects of the ling models."}
+:::
+
+::: {.notes}
+**2:00.** Most hauls catch no ling and the positive catches are strongly skewed, so a delta (hurdle) model fits an encounter and a positive-catch component, each with its own fixed effects and fields, multiplied in prediction. `r if (poisson_link) "With the Poisson link (Thorson 2018) the first component models the number density of groups of fish, from which the encounter probability follows, and the second the weight per group. " else ""``r if (offset_model) "The catch weight is modelled with the log swept area as an offset, so a longer or wider tow is also more likely to catch ling. " else ""`The figure shows the depth effect of each component (conditional on the other terms). Gear type and month did not improve the prediction of held-out hauls and were dropped in the selection. `r doc_note("report", "fig-report-effects")`
+:::
+
+## Random fields capture persistent hotspots and yearly shifts {#fields .figure-tabs data-section="Model"}
+
+::: {.panel-tabset}
+### Predicted density
+
+![](`r fig_mean_map`){height="600px" fig-alt="Predicted biomass density of ling averaged over the years, for each model."}
+
+### Spatial field
+
+![](`r fig_omega`){height="600px" fig-alt="Spatial random fields of the ling total biomass model."}
+
+### Yearly fields: encounter
+
+![](`r fig_epsilon1`){height="600px" fig-alt="Spatiotemporal random fields of the encounter component by year."}
+
+### Yearly fields: catch size
+
+![](`r fig_epsilon2`){height="600px" fig-alt="Spatiotemporal random fields of the positive-catch component by year."}
+:::
+
+::: {.notes}
+**2:00.** Predicted density averaged over the years: highest along the coast of northern Norway and the shelf edge. The spatial field is the persistent part of the deviation from the depth effect (the same in all years), estimated on a triangle mesh with a `r mesh_km` km cutoff. The spatiotemporal fields are one surface per year; with IID fields they are independent between years, so each year's index rests on that year's hauls, which SPiCT assumes. `r doc_note("report", "fig-report-mean-map")`
+:::
+
+## Candidates were scored on held-out `r block_km` km space–time blocks {#cv .text-figure data-section="Selection"}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- Six stages, one aspect at a time
+- Blocks ≥ correlation range (`r range_km[1]` km): held-out hauls independent of training hauls
+- Score held-out hauls (ELPD)
+- Simplest model within one SE of the best
+:::
+
+::: {.figure-panel}
+![](`r fig_folds`){height="690px" fig-alt="Fold assignment of hauls to space-time blocks."}
+:::
+::::
+
+::: {.notes}
+**2:00.** Cross-validation refits each candidate with part of the hauls held out and scores how probable the held-out hauls are: the expected log predictive density (ELPD), higher is better. Random folds would leave the neighbours of a held-out haul in the training data and reward overfitting, so whole blocks of space in a year are held out, sized by the Matérn range of the first fit (`r block_km` km). The one-standard-error rule uses the paired SE of the difference. `r doc_note("validate", "fig-validate-cv-fold-map")`
+:::
+
+## The selection went stage by stage to the final specification {#selection .table-density data-section="Selection"}
+
+::: {}
+```{r}
+#| label: table-selection
+knitr::kable(spec_tab, align = c("l", "l", "l"))
+```
+:::
+
+::: {.takeaway}
+ΔELPD: cross-validated gain over the incoming model (± paired SE)
+:::
+
+::: {.small-note}
+Details: `r doc_link("validate")`
+:::
+
+::: {.notes}
+**2:00.** Mesh and grid are computational settings: the coarsest setting whose index is equivalent to the reference is taken. Fields, geometry, fixed effects and family are chosen by ELPD with the one-SE rule. The year factor and IID spatiotemporal fields are kept in every stage for SPiCT. The family stage compared the Poisson-link families fitted to the catch with an offset and to the density, on the density scale. Details and the stage tables: document 5, model selection (version `r doc_version("validate")`).
+:::
+
+## `r if (is.null(st_best)) "The SPiCT structure keeps a year factor and IID fields" else paste0("Smoothed fields predict better (ΔELPD +", round(num(st_best[2])), "), but SPiCT needs IID")` {#fields-choice .text-figure data-section="Selection"}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- IID: each year from its own hauls
+- Smoothed fields borrow from neighbouring years
+- SPiCT smooths the dynamics itself
+- Smoothed index: trend reference only
+:::
+
+::: {.figure-panel}
+![](`r fig_fields`){height="690px" fig-alt="Indices of the random-field candidates."}
+:::
+::::
+
+::: {.notes}
+**2:00.** `r if (!is.null(st_best)) paste0("Cross-validation ranked ", st_best[1], " highest (ΔELPD +", st_best[2], " ± ", st_best[3], " relative to the IID model). ") else ""`A smoothed index given to SPiCT would count the smoothing twice: SPiCT treats each index value as an independent observation and models the dynamics between years itself. The IID structure with the fewest fields within one SE of the best SPiCT candidate was selected. The smoothed index (`r smoothed_txt`, no year factor) is reported as a reference for the trend. `r doc_note("validate", "fig-validate-fields")`
+:::
+
+## Observed data lie within the simulated range in `r sim_within` % of years {#diagnostics .diagnostic-grid data-section="Checks"}
+
+::: {.columns}
+::: {.column width="48%"}
+![](`r fig_qq`){height="650px" fig-alt="Quantile-quantile plots of randomised quantile residuals."}
+:::
+
+::: {.column width="48%"}
+![](`r fig_sim`){height="650px" fig-alt="Observed and simulated share of zero hauls and mean density by year."}
+:::
+:::
+
+::: {.notes}
+**1:30.** Title: the observed share of empty hauls (`r 100 - sim_out[1]` % of years) and the observed mean density (`r 100 - sim_out[2]` %) lie inside the 95 % range of the simulations. All three models converged with a positive-definite Hessian and passed the sdmTMB sanity checks. Left: randomised quantile residuals; the positive-catch residuals of the total biomass model have a skewness of `r resid_skew`. Right: 100 data sets simulated from the fitted model; the observed share of empty hauls lies outside the 95 % range in `r sim_out[1]` % of the years and the mean density in `r sim_out[2]` %, against 5 % expected. `r doc_note("report", "fig-report-sim")`
+:::
+
+## Biomass peaked in `r peak_year`; last five years at `r format(round(last5_ratio, 2), nsmall = 2)` × the mean {#indices .text-figure data-section="Index"}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- Lowest in `r low_year`
+- Median CV: `r fmt_pct(cv_total)` total, `r fmt_pct(cv_fish)` fishable
+- Fishable > total in `r length(fish_over)` years: too few fishable hauls
+:::
+
+::: {.figure-panel}
+![](`r fig_index`){height="740px" fig-alt="Survey biomass indices of ling with confidence intervals and CV."}
+:::
+::::
+
+::: {.notes}
+**2:00.** A: biomass in the prediction region; B: each index divided by its mean; C: CV by year. The fishable index exceeds the total index in `r and_list(fish_over)`, which cannot be true for the stock; it rests on few hauls with fishable ling, so it is shown alongside but not recommended. The smoothed index (`r smoothed_txt`) is a reference for the trend only. `r doc_note("report", "fig-report-index")`
+:::
+
+## `r region[1]` and `r region[3]` hold `r region_share` % of the index {#region .text-figure data-section="Index"}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- `r region[1]`: `r region[2]` %
+- `r region[3]`: `r region[4]` %
+- Survey coverage of the areas differs by year
+:::
+
+::: {.figure-panel}
+::: {.panel-tabset}
+### Areas
+
+![](`r fig_region_map`){height="620px" fig-alt="Areas used for the regional split of the ling index."}
+
+### Share
+
+![](`r fig_region`){height="620px" fig-alt="Regional composition of the ling indices."}
+:::
+:::
+::::
+
+::: {.notes}
+**1:30.** The index is a sum over cells, so it can be split by area without refitting. In the IID model the areas follow the total closely, because its year factor scales all cells alike; the smoothed model, which has no year factor, is the better guide to changes in distribution. `r doc_note("report", "fig-report-region")`
+:::
+
+## The index shows little retrospective bias (Mohn's ρ = `r mohn[1]`) {#retro .text-figure data-section="Checks"}
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- Up to 5 years removed in turn
+- Total: ρ = `r mohn[1]`
+- Fishable: ρ = `r mohn[2]`
+- Acceptable: −0.15 to 0.20
+:::
+
+::: {.figure-panel}
+![](`r fig_retro`){height="690px" fig-alt="Retrospective analysis of the ling indices."}
+:::
+::::
+
+::: {.notes}
+**1:30.** Mohn's ρ is the mean relative revision of the terminal-year index when more years are added. The range −0.15 to 0.20 is that of Hurtado-Ferro et al. (2015) for the biomass of a long-lived species, a loose benchmark for a survey index. With a year factor and IID fields nothing carries a revision forward; revisions come only through the shared parameters. `r doc_note("report", "fig-report-retro")`
+:::
+
+## Single-survey indices follow the compiled index (r = `r survey_r_range`) {#surveys .figure-tabs data-section="Checks"}
+
+::: {.panel-tabset}
+### Indices
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- The Coastal Survey drives the index
+- Other surveys make the compiled index more robust to disturbances in CoastalS coverage
+:::
+
+::: {.figure-panel}
+![](`r fig_survey`){height="620px" fig-alt="Compiled index and indices fitted to single survey series."}
+:::
+::::
+
+### Correlation
+
+![](`r fig_survey_scatter`){height="650px" fig-alt="Single-survey indices against the compiled index."}
+:::
+
+::: {.notes}
+**1:30.** Each survey series was fitted alone over its own area. Correlations of the log indices: r = `r survey_r`. Their median CV is `r survey_cv[1]`, against `r survey_cv[2]` % for the compiled index: combining the surveys gains precision. `r doc_note("report", "fig-report-survey-index")`
+:::
+
+## Leaving out a survey changes the trend by up to `r fmt_pct(loso_max$trend)` (`r loso_max$series`) {#influence .figure-tabs data-section="Checks"}
+
+::: {.panel-tabset}
+### Leave one survey out
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- `r loso_max$series` important throughout the time series
+- Other surveys in the beginning (largest change `r loso_other_year`)
+:::
+
+::: {.figure-panel}
+![](`r fig_loso`){height="620px" fig-alt="Leave-one-survey-out refits of the total biomass model."}
+:::
+::::
+
+### Sensitivity
+
+![](`r fig_sens`){height="620px" fig-alt="Sensitivity refits of the ling indices."}
+
+### Cruises
+
+:::: {.text-figure-grid}
+::: {.text-panel}
+- `r if (length(cruise_infl_series) == 1) paste("All influential cruises from", cruise_infl_series) else paste("Influential cruises from", and_list(cruise_infl_series))`
+:::
+
+::: {.figure-panel}
+![](`r fig_cruise`){height="620px" fig-alt="Leave-one-cruise-out influence against haul share."}
+:::
+::::
+:::
+
+::: {.notes}
+**2:30.** Trend change: the geometric mean absolute deviation of the yearly log ratios from their mean, zero for a pure level shift; only the trend is used in SPiCT. Without `r loso_max$series` the trend changes by `r fmt_pct(loso_max$trend)` and the level by a factor `r loso_max$level`. Of the sensitivity refits, `r sens_max$change` changes the trend most (`r fmt_pct(sens_max$trend)`). Of the `r cruise_flag[1]` tested cruises, `r cruise_flag[2]` move the index of their year more than their share of the hauls warrants; the index of `r cruise_year` stands out from its neighbouring years in their direction, and those cruises should be checked for gear or sampling problems. `r doc_note("report", "fig-report-loso")`
+:::
+
+## `r if (is.null(spict_short)) "The SPiCT index choice is open" else paste0("Proposed for approval: the ", spict_short, " index for SPiCT")` {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
+
+:::: {.conclusion-cards-grid}
+::: {.conclusion-card}
+::: {.card-title}
+Index
+:::
+
+`r if (is.null(spict_index)) "Left to the SPiCT analyses" else spict_index`, `r idx_years[1]`–`r idx_years[2]`, tonnes, bias-corrected; trend only
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+Model
+:::
+
+Year + `r terms_txt`; `r family_response_txt`; spatial field; spatiotemporal fields `r st_txt`
+:::
+
+::: {.conclusion-card}
+::: {.card-title}
+To note
+:::
+
+- Data basis limits accuracy and model complexity
+- Not enough data for a fishable index
+- Trend most sensitive to `r loso_max$series`
+- `r sub(" biomass \\(IID\\)", " index (IID)", spict_index)` can be used in SPiCT together with a fishery-dependent spatiotemporal index
+:::
+::::
+
+::: {.small-note}
+Documents: `r doc_link("background")` · `r doc_link("summary")` · `r doc_link("selection")` · `r doc_link("data")` · `r doc_link("fit")` · `r doc_link("validate")` · `r doc_link("report")`
+:::
+
+::: {.credit-note}
+The slides were made with [Quarto](https://quarto.org/) using [wise-presentations](https://deepwaterimr.github.io/wise-presentations/) and `r pcfg$project$ai_model`.
+:::
+
+::: {.notes}
+**1:30.** Text for the benchmark report: The survey index of ling in ICES subareas 1 and 2 is the `r tolower(spict_index %||% "total biomass index")` from a spatiotemporal delta GLMM fitted with sdmTMB to `r n_hauls_txt[1]` bottom-trawl hauls from the IMR surveys, `r n_hauls_txt[2]`–`r n_hauls_txt[3]`: `r family_response_txt`, a year factor, `r terms_txt`, a spatial field and `r st_txt` spatiotemporal fields, predicted on `r grid_km` km cells for `r ref_month` and bias-corrected. The specification was selected by space–time block cross-validation with the one-SE rule. The model passed the sanity checks and reproduced the zero share and mean density of the data; Mohn's ρ is `r mohn[1]`. Leaving out `r loso_max$series` changes the trend by `r fmt_pct(loso_max$trend)`; the other series and the sensitivity refits change it by at most `r fmt_pct(max(c(sort(loso$trend, decreasing = TRUE)[2], sens$trend)))`. The fishable index (median CV `r fmt_pct(cv_fish)`) exceeds the total index in `r length(fish_over)` years and is not recommended. `r cfg$SPICT_RECOMMENDATION_NOTE %||% ""` Document versions: model selection `r doc_version("validate")`, report `r doc_version("report")`, summary `r doc_version("summary")`.
+:::

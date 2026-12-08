@@ -1,0 +1,19 @@
+project:
+  title: "A spatiotemporal survey index for ling"
+  subtitle: "sdmTMB model, selection and index for lin.27.1-2"
+  authors:
+    - "Mikko Vihtakari"
+  organisation: "Institute of Marine Research"
+  ai_model: "Claude Opus 5.5"
+  meeting: "WKBMSYSPiCT5 data meeting"
+  date: "2026-12-07"
+  story: "A spatiotemporal GLMM turns uneven survey coverage into a standardised biomass index whose trend is robust across model alternatives."
+
+data:
+  adapter: "project-script"
+  summary_file: null
+  inputs:
+    deck_inputs: "../R/deck_inputs.R"
+
+render:
+  output_file: "ling-survey-index-model-wkbmsyspict5-2026-12-07.html"

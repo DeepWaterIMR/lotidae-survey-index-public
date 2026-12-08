@@ -1,0 +1,72 @@
+# This project holds CODE, DOCS, and MEMORY — never raw data or private paths.
+# data/, logs/, and ai/review/ are ignored; only READMEs in them are kept.
+
+# --- Data, outputs, logs, reviews ---
+data/*
+!data/source/
+data/source/*
+!data/source/README.md
+!data/output/
+data/output/*
+!data/output/README.md
+logs/*
+!logs/README.md
+ai/review/*
+!ai/review/README.md
+
+# --- Raw data extensions (safety net) ---
+*.rds
+*.rda
+*.RData
+*.duckdb
+*.duckdb.wal
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.gpkg
+*.shp
+*.shx
+*.dbf
+*.prj
+*.parquet
+
+# --- Rendered outputs & figures ---
+*.html
+*.pdf
+/*_files/
+**/*_files/
+.quarto/
+*.quarto_ipynb
+
+# --- R / RStudio ---
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Generated assets and exported figures
+/figures/*
+!/figures/README.md
+
+/.quarto/
+**/*.quarto_ipynb
+
+# --- Presentations: generated figures and QA output ---
+docs/benchmark/presentations/*/assets/generated/
+docs/benchmark/presentations/*/qa/
+!docs/benchmark/presentations/*/assets/qa-fragments.html
+
+# --- Machine-specific HPC settings (template: R/hpc/slurm/site.sh.example) ---
+R/hpc/slurm/site.sh
+
+# --- Public data snapshot (tracked; overrides the data and extension rules above) ---
+!data/snapshot/
+!data/snapshot/**

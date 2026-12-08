@@ -1,0 +1,6 @@
+project:
+  type: default
+  render:
+    - docs/benchmark/sdmtmb/**/*.qmd
+    - "!docs/benchmark/sdmtmb/**/*-section.qmd"
+execute-dir: project

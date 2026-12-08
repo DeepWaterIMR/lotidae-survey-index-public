@@ -1,0 +1,21 @@
+project:
+  title: "Ling survey data"
+  subtitle: "Stock background, survey selection and data for the lin.27.1-2 survey index"
+  authors:
+    - "Mikko Vihtakari"
+  organisation: "Institute of Marine Research"
+  ai_model: "Claude Opus 5.5"
+  meeting: "WKBMSYSPiCT5 data meeting"
+  date: "2026-12-07"
+  story: "The IMR bottom-trawl surveys give a usable total biomass basis for ling in subareas 1 and 2, but they sample part of a population that extends into the North Sea."
+
+data:
+  adapter: "project-script"
+  summary_file: null
+  inputs:
+    deck_inputs: "../R/deck_inputs.R"
+    landings_by_area: "../R/landings_by_area.R"
+    model_2025_figures: "../assets/2025-model"
+
+render:
+  output_file: "ling-survey-data-wkbmsyspict5-2026-12-07.html"

@@ -1,0 +1,5 @@
+# hpc-wise project settings (knowledge/sync.md)
+server: eucleia
+sensitivity: open        # IMR survey data only; Russian hauls removed 2026-11-20, reference-fleet data never on disk
+sync: rsync              # data/ is git-ignored, so data go by rsync; code by git pull with a deploy key (Eucleia) / rsync (Sigma2)
+sigma2_dir: null         # set when the Sigma2 folder is created

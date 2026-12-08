@@ -1,0 +1,7 @@
+# Site settings for the Sigma2 machine (Olivia). Copy to R/hpc/slurm/site.sh (git-ignored) and fill in.
+# Source it before submitting the driver (`source R/hpc/slurm/site.sh; sbatch --export=ALL,SPECIES=ling R/hpc/slurm/driver.sh`);
+# env.sh sources it again in every job, and the exported SBATCH_ACCOUNT reaches the jobs the driver submits.
+export SBATCH_ACCOUNT=nnXXXXk                      # Sigma2 project that is billed
+RUN_DIR=/cluster/projects/nnXXXXk/<user>/lotidae-assessment-index
+R_LIBS_USER=/cluster/projects/nnXXXXk/<user>/rlib/4.4.2
+BUDGET_STOP_BH=1100          # the driver stops submitting when the run has used this many billing hours
