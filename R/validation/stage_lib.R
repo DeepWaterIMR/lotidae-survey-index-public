@@ -173,7 +173,9 @@ stage_candidates <- function(stage, s, d) {
       full <- unique(c(if (several_series) "fsurvey" else d$terms[is_gear], month_t, dist_t,
                        d$terms[!is_month & !is_gear]))
       swap <- function(from, to) upd(terms = unlist(lapply(full, function(t) if (t %in% from) to else t)))
-      out <- list("Incoming model" = d, "Full model" = upd(terms = full))
+      # The full model is the starting point (decision 2026-12-09): the incoming fixed effects
+      # are not a candidate, only the incoming random fields, geometry, family and mesh are kept.
+      out <- list("Full model" = upd(terms = full))
       for (t in full) out[[paste("Full model, drop", t)]] <- upd(terms = setdiff(full, t))
       if (several_series) {
         if (dplyr::n_distinct(s$dt$geartype) > 1) out[["Full model, gear type instead of cruise series"]] <- swap("fsurvey", "geartype")
@@ -344,8 +346,8 @@ assemble_stage <- function(species, stage, phase) {
     # Geometry and family: every candidate, so that the simplest one is always cross-validated.
     if (stage == "geometry") short <- names(cands)
     if (stage == "family") short <- unique(c(names(cands)[1], ranked))
-    # Fixed effects: the incoming and the full model always, beside the three best by AIC.
-    if (stage == "fixed") short <- unique(c(names(cands)[1:2], head(ranked, cv_top_n)))
+    # Fixed effects: the full model always, beside the three other candidates with the lowest AIC.
+    if (stage == "fixed") short <- c(names(cands)[1], head(setdiff(ranked, names(cands)[1]), cv_top_n))
     # Candidates listed in selection/cv-exclude.txt (one name per line) are fitted but not
     # cross-validated, to save time in a run (e.g. "AR1 + year" for tusk, 2026-11-26).
     excl <- file.path(s$sel_dir, "cv-exclude.txt")
