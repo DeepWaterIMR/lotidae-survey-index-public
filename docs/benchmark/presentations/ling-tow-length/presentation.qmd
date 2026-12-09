@@ -312,6 +312,7 @@ Size distribution, mean length and condition per year
 
 :::: {.text-figure-grid}
 ::: {.text-panel}
+- Target speed 3 knots
 - Median `r speed_med` knots
 - 90 % of hauls at `r speed_q[1]`–`r speed_q[2]` knots
 - `r n_fmt(n_flag)` hauls outside `r speed_limits[1]`–`r speed_limits[2]` knots: duration set to missing, distance kept
@@ -350,7 +351,7 @@ Catch with log swept area from tow distance: catch ∝ distance
 Test 1
 :::
 
-`r if (ds_in_final) "Smooth of tow distance in the model selection: kept" else "Add a smooth of tow distance: what is left after the offset"`
+`r if (ds_in_final) "s(distance) added to the fixed effects by the model selection" else "Add a smooth of tow distance: what is left after the offset"`
 :::
 
 ::: {.flow-step}
@@ -376,7 +377,7 @@ Compare the shape of the indices with and without each change · distance, not d
 ![](`r fig_effect`){width="100%" fig-alt="Effect of tow distance on predicted ling density relative to a median tow, for the combined density, the encounter and the positive catch, with 95 percent confidence intervals."}
 
 ::: {.takeaway}
-AIC `r sprintf("%.1f", aic_ds)` with the smooth`r if (ds_in_final) " (now in the final model)" else ""` · flat line at 1 = catch ∝ tow length
+AIC `r sprintf("%.1f", aic_ds)` with the smooth`r if (ds_in_final) " (now a fixed effect)" else ""` · flat line at 1 = catch ∝ tow length
 :::
 
 ::: {.notes}
@@ -431,7 +432,7 @@ Shape difference · `r if (ds_in_final) "without" else "with"` s(distance): `r f
 **1:00.** Relative condition: the year effects of log(weight) = a + b log(length) + year, fitted to all weighed ling after removing the length–weight outliers, centred and back-transformed, so 1 is the average weight at a given length. Bars: 95 % intervals from a bootstrap of hauls within years. Open symbols: fewer than 20 weighed fish (`r paste(thin_years, collapse = ", ")`); the range in the title uses the other years. Common exponent b = `r sprintf("%.2f", attr(cond, "b"))`; Fulton's K is not used because b differs from 3. `r if (length(no_weight_years)) paste0("No weights were recorded in ", paste(no_weight_years, collapse = ", "), ".") else ""`
 :::
 
-## The `r dist_range[1]` nmi limit stays; `r if (ds_in_final) "s(distance) is now in the final model" else "s(distance) enters the model selection"` {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
+## The `r dist_range[1]` nmi limit stays; `r if (ds_in_final) "s(distance) added to the fixed effects" else "s(distance) enters the model selection"` {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
 
 :::: {.conclusion-cards-grid}
 ::: {.conclusion-card}
@@ -447,7 +448,7 @@ Speed `r speed_q[1]`–`r speed_q[2]` knots; short coastal tows mostly until `r 
 Tow length
 :::
 
-A small effect remains after the offset (shape difference `r fmt_pct1(chg_ds$shape_diff)`)`r if (ds_in_final) "; kept by the selection" else ""`
+A small effect remains after the offset (shape difference `r fmt_pct1(chg_ds$shape_diff)`)`r if (ds_in_final) "; now modelled by s(distance) in the fixed effects" else ""`
 :::
 
 ::: {.conclusion-card}
@@ -463,7 +464,7 @@ Shape difference `r fmt_pct1(chg_md$shape_diff)`; `r dist_range[1]` nmi kept
 `r if (ds_in_final) "Final model" else "Next"`
 :::
 
-`r if (ds_in_final) paste0("Survey effect and s(distance) added; index shape ", fmt_pct1(chg_prev$shape_diff), " from the previous model") else paste0("s(distance) is a candidate in the selection rerun; tusk shape differences ", fmt_pct1(tusk_ds), " and ", fmt_pct1(tusk_md))`
+`r if (ds_in_final) paste0("Fixed effects: year, survey, s(distance), s(depth); index shape ", fmt_pct1(chg_prev$shape_diff), " from the previous model") else paste0("s(distance) is a candidate in the selection rerun; tusk shape differences ", fmt_pct1(tusk_ds), " and ", fmt_pct1(tusk_md))`
 :::
 
 ::: {.conclusion-card}
