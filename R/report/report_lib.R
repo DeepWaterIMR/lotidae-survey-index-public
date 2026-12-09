@@ -141,6 +141,11 @@ report_check_stamp <- function(ctx, cfg) {
   invisible(stamp)
 }
 
+# Converged with a positive-definite Hessian, so that the index has standard errors.
+report_converged <- function(fit) {
+  !is.null(fit) && identical(as.integer(fit$model$convergence), 0L) && isTRUE(fit$pos_def_hessian)
+}
+
 report_passes <- function(fit) {
   if (is.null(fit)) return(FALSE)
   san <- suppressMessages(sdmTMB::sanity(fit, silent = TRUE))
@@ -257,10 +262,12 @@ report_no_year_spec <- function(s, ctx) {
 #' Fit one product and cache the model
 #'
 #' The fishable data are sparse in some years. With `FISHABLE_YEAR_EFFECT: false` in
-#' config.yaml the fishable model is fitted without the year factor; otherwise, if the model
-#' with the year factor fails the sanity checks, it is refitted without it. Without the year
-#' factor it takes the field structure of the smoothed index. Either way the fit
-#' is flagged with `attr(, "year_factor_failed")`.
+#' config.yaml the fishable model is fitted without the year factor; otherwise the model with
+#' the year factor is kept if it converged with a positive-definite Hessian, even when other
+#' sanity checks fail (decision 2026-12-09: without the year factor the fishable index follows
+#' the smoothed index and is not comparable with the total biomass index), and refitted
+#' without it only if it did not. Without the year factor it takes the field structure of the
+#' smoothed index, and the fit is flagged with `attr(, "year_factor_failed")`.
 #'
 #' @param ctx Report context.
 #' @param label Product name.
@@ -270,7 +277,7 @@ run_report_fit <- function(ctx, label) {
   no_year <- label == "Fishable biomass (IID)" && !isTRUE(ctx$cfg$FISHABLE_YEAR_EFFECT %||% TRUE)
   fit <- if (no_year) NULL else try(fit_report_product(s, ctx))
   if (inherits(fit, "try-error")) fit <- NULL
-  if (label == "Fishable biomass (IID)" && !report_passes(fit)) {
+  if (label == "Fishable biomass (IID)" && !report_converged(fit)) {
     message("Refitting ", label, " without the year factor")
     s <- report_no_year_spec(s, ctx)
     fit2 <- try(fit_report_product(s, ctx))
