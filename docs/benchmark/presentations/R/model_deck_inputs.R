@@ -160,7 +160,8 @@ plot_index_principle <- function(year, product = names(rep_ctx$products)[1], bas
 
 #' Sensitivity refits against the index fitted to all data, each divided by its mean.
 plot_deck_sensitivity <- function(ncol = 3, base_size = 16) {
-  variants <- c("coastal-sq2", "major-series", "offset", "gear-width-door", "fishable-threshold", "survey-dispersion")
+  variants <- c("coastal-sq2", "major-series", "offset", "gear-width-door", "fishable-threshold", "survey-dispersion",
+                "distance-smooth", "min-distance-0.5")
   sens <- purrr::compact(stats::setNames(lapply(variants, function(v) read_report_cache(rep_ctx, paste0("sens-", v))), variants))
   if (!length(sens)) stop("No sensitivity caches in ", rep_ctx$rep_dir, ".")
   plot_sensitivity_refits(sens, ncol = ncol, base_size = base_size) + deck_theme(base_size) +
@@ -171,4 +172,23 @@ plot_deck_sensitivity <- function(ncol = 3, base_size = 16) {
 plot_deck_mean_maps <- function(base_size = 16) {
   purrr::map(names(rep_ctx$products), ~ plot_deck_density(.x, base_size = base_size, title = .x)) |>
     cowplot::plot_grid(plotlist = _, nrow = 1)
+}
+
+#' Final-model total biomass indices with IID fields and a year factor (the SPiCT structure) and
+#' with smoothed fields, each divided by its mean, with 95 % confidence bands.
+plot_deck_iid_smoothed <- function(base_size = 18) {
+  prods <- rep_ctx$products
+  labs <- names(prods)[grepl("^Total biomass", names(prods))]
+  idx <- purrr::map_dfr(labs, function(l) {
+    x <- rep_cache(paste0("post-", prods[[l]]$file))$index
+    m <- mean(x$est)
+    tibble::tibble(model = l, year = x$year, est = x$est / m, lwr = x$lwr / m, upr = x$upr / m)
+  })
+  ggplot2::ggplot(idx, ggplot2::aes(year, est, colour = model, fill = model)) +
+    ggplot2::geom_ribbon(ggplot2::aes(ymin = lwr, ymax = upr), alpha = 0.2, colour = NA) +
+    ggplot2::geom_line(linewidth = 1.1) +
+    ggplot2::scale_colour_manual(values = c("#0072B2", "#E69F00"), aesthetics = c("colour", "fill")) +
+    ggplot2::labs(x = "Year", y = "Index / series mean", colour = NULL, fill = NULL) +
+    deck_theme(base_size) +
+    ggplot2::theme(legend.position = "bottom")
 }

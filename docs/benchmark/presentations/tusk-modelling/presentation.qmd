@@ -177,7 +177,8 @@ loso_level <- dplyr::filter(loso, trend < 0.05) |> dplyr::slice_max(abs(log(leve
 # Figures from the rendered documents (charts: every near-white pixel removed) --------------
 fig_index <- doc_figure("report", "fig-report-index", transparent = "all")
 fig_effects <- doc_figure("report", "fig-report-effects", transparent = "all")
-fig_fields <- doc_figure("validate", "fig-validate-fields")
+# Final models (report caches): the Stage 2 candidates were fitted with the specification of that stage.
+fig_fields <- save_fig(plot_deck_iid_smoothed(), "iid-smoothed", 11, 6.4)
 fig_folds <- doc_figure("validate", "fig-validate-cv-fold-map", transparent = "all")
 fig_block_size <- doc_figure("validate", "fig-validate-block-size", transparent = "all")
 fig_qq <- doc_figure("report", "fig-report-qq", transparent = "all")
@@ -199,7 +200,7 @@ fig_mean_map <- save_fig(plot_deck_mean_maps(), "mean-map", 14, 6.6)
 fig_omega <- save_fig(plot_deck_omega(field_product), "omega", 10, 6.6)
 fig_epsilon1 <- save_fig(plot_deck_epsilon(field_product, 1), "epsilon-1", 15, 6.4)
 fig_epsilon2 <- save_fig(plot_deck_epsilon(field_product, 2), "epsilon-2", 15, 6.4)
-fig_sens <- save_fig(plot_deck_sensitivity(ncol = 3), "sens", 15, 6.3)
+fig_sens <- save_fig(plot_deck_sensitivity(ncol = 4), "sens", 16, 6.6)
 
 fold_caption <- doc_caption("validate", "fig-validate-cv-fold-map")
 block_km <- regmatches(fold_caption, regexpr("[0-9]+(?= km block)", fold_caption, perl = TRUE))
@@ -385,12 +386,12 @@ Details: `r doc_link("validate")`
 :::
 
 ::: {.figure-panel}
-![](`r fig_fields`){height="690px" fig-alt="Indices of the random-field candidates."}
+![](`r fig_fields`){fig-alt="Total biomass index of the final model with IID fields and a year factor and with smoothed fields, each divided by its mean."}
 :::
 ::::
 
 ::: {.notes}
-**2:00.** `r if (!is.null(st_best)) paste0("Cross-validation ranked ", st_best[1], " highest (ΔELPD +", st_best[2], " ± ", st_best[3], " relative to the IID model). ") else ""`A smoothed index given to SPiCT would count the smoothing twice: SPiCT treats each index value as an independent observation and models the dynamics between years itself. The IID structure with the fewest fields within one SE of the best SPiCT candidate was selected. The smoothed index (`r smoothed_txt`, no year factor) is reported as a reference for the trend. `r doc_note("validate", "fig-validate-fields")`
+**2:00.** `r if (!is.null(st_best)) paste0("Cross-validation ranked ", st_best[1], " highest (ΔELPD +", st_best[2], " ± ", st_best[3], " relative to the IID model). ") else ""`A smoothed index given to SPiCT would count the smoothing twice: SPiCT treats each index value as an independent observation and models the dynamics between years itself. The IID structure with the fewest fields within one SE of the best SPiCT candidate was selected. The smoothed index (`r smoothed_txt`, no year factor) is reported as a reference for the trend. The figure shows the final total biomass models with the two field structures; the cross-validation of the random-field stage used the specification of that stage (the later stages changed the fixed effects and the family), and its candidates are in the validation document (`r doc_link("validate")`).
 :::
 
 ## `r if (length(failed_checks)) paste0("Total model fails ", length(failed_checks), " sanity checks but reproduces the data") else paste0("Observed data lie within the simulated range in ", sim_within, " % of years")` {#diagnostics .edge-figure data-section="Checks"}
