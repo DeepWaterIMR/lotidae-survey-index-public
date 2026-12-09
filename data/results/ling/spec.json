@@ -4,7 +4,7 @@
     "final": {
       "EFFORT": "offset",
       "MESH_CUTOFF_KM": 20,
-      "TERMS": "s(depth)",
+      "TERMS": ["fsurvey", "s(distance)", "s(depth)"],
       "FAMILY": "delta_gamma_poisson_link",
       "SPATIAL": "on",
       "SPATIOTEMPORAL": "iid",
