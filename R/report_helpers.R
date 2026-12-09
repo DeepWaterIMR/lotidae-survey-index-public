@@ -686,7 +686,7 @@ stage_smoothed <- function(res) {
 # (in the random-field stage the selected SPiCT model), so every row has the same reference
 # (decision 2026-12-09); the column "≤ 1 SE of best" shows the selection rule, which compares
 # with the best candidate of the selection set. MARD: difference of the candidate's index from
-# the incoming model's index.
+# the selected model's index.
 stage_table <- function(res) {
   inc <- stage_incoming(res)
   sel <- res$carried
@@ -707,7 +707,7 @@ stage_table <- function(res) {
     r <- c(if (m == inc) "incoming", if (m == sel) "selected", if (!is.na(smo) && m == smo) "selected, smoothed index")
     if (length(r)) paste0(" (", paste(r, collapse = "; "), ")") else ""
   }
-  mard <- vapply(res$table$model, function(m) index_mard(res$index[[m]], res$index[[inc]]), numeric(1))
+  mard <- vapply(res$table$model, function(m) index_mard(res$index[[m]], res$index[[sel]]), numeric(1))
   out <- res$table |>
     dplyr::mutate(mard = mard, failed = is.na(.data$AIC),
                   deltaAIC = .data$AIC - .data$AIC[.data$model == sel],
