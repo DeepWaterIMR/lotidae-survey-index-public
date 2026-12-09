@@ -207,7 +207,17 @@ fig_catch <- ggplot2::ggplot(dplyr::filter(catch_eff, distance <= dist_hi), ggpl
   ggplot2::theme(legend.position = "bottom", legend.key.width = ggplot2::unit(3, "lines"))
 fig_catch <- save_fig(fig_catch, "expected-catch", 14.5, 6.4)
 
-fig_refits <- plot_sensitivity_refits(list(sens_ds, sens_md, sens_pw), ncol = 3, base_size = base_size) +
+tow_names <- c(setNames("Offset, no s(distance)", sens_ds$label), setNames("Offset, hauls \u2265 0.5 nmi", sens_md$label),
+               setNames("No distance offset, log(distance) term", sens_pw$label))
+relabel <- function(x) { x$label <- tow_names[[x$label]]; x }
+sens_tab$change <- dplyr::recode(sens_tab$change, !!!as.list(tow_names))
+other_terms <- setdiff(trimws(strsplit(fmt_terms(final_formula), "+", fixed = TRUE)[[1]]), "s(distance)")
+tow_models <- tibble::tibble(
+  Model = c("Final model", unname(tow_names)),
+  Offset = c("log(width \u00d7 distance)", "log(width \u00d7 distance)", "log(width \u00d7 distance)", "log(width \u00d7 median distance)"),
+  `Distance as fixed effect` = c("s(distance)", "\u2013", "s(distance)", "log(distance): catch \u221d distance^b^"),
+  `Tows (nmi)` = c(paste0("\u2265\u00a0", dist_range[1]), paste0("\u2265\u00a0", dist_range[1]), "\u2265\u00a00.5", paste0("\u2265\u00a0", dist_range[1])))
+fig_refits <- plot_sensitivity_refits(lapply(list(sens_ds, sens_md, sens_pw), relabel), ncol = 3, base_size = base_size) +
   deck_theme(base_size) +
   ggplot2::scale_x_continuous(breaks = seq(1990, 2030, 10)) +
   ggplot2::theme(legend.position = "bottom")
@@ -436,6 +446,15 @@ Final model ×`r sprintf("%.1f", dbl["lwr"])`–`r sprintf("%.1f", dbl["upr"])` 
 ## The tow-length refits differ in shape from the index by `r if (max(tow_range) < 5) "only " else ""``r paste(unique(range(tow_range)), collapse = "\u2013")` % {#shape .figure-tabs}
 
 ::: {.panel-tabset}
+### Model structures
+
+```{r}
+#| echo: false
+knitr::kable(tow_models)
+```
+
+All four: `r paste(other_terms, collapse = ", ")`; same family, random fields and mesh. width × distance is the swept area.
+
 ### Refitted indices
 
 ![](`r fig_refits`){height="600px" fig-alt="Ling index from the two tow-length refits against the index from the final model, each divided by its mean."}
@@ -454,7 +473,7 @@ Shape difference · `r if (ds_in_final) "without" else "with"` s(distance): `r f
 :::
 
 ::: {.notes}
-**1:30.** Refitted indices (orange) against the final-model index (black), each divided by its mean; bands: 95 % confidence intervals. The shape difference between the indices with and without the smooth of distance is `r fmt_pct1(chg_ds$shape_diff)`, largest in `r chg_ds$year_max`. Without distance in the offset (catch ∝ distance^b): `r fmt_pct1(chg_pw$shape_diff)`, largest in `r chg_pw$year_max`. The 0.5 nmi limit removes `r n_fmt(sens_md$removed)` hauls, only `r n_fmt(sens_md$removed_positive)` of them with ling, and gives a shape difference of `r fmt_pct1(chg_md$shape_diff)`, largest in `r chg_md$year_max`. The other sensitivity refits of the report give shape differences of `r fmt_pct1(other_range[1])`–`r fmt_pct1(other_range[2])`. A shape difference below about 5 % is small against the standard error of the annual index. New against previous final model: the new final model (`r fmt_terms(final_formula)`) against the previous one (`r fmt_terms(prev_post$formula)`), which differ in the distance smooth and in the survey (cruise-series) effect, both selected by the cross-validated model selection; shape difference `r fmt_pct1(chg_prev$shape_diff)`, largest in `r chg_prev$year_max`.
+**1:30.** Model structures: the three comparison models change one thing each from the final model. "Offset, no s(distance)": the swept-area offset alone, so catch is assumed proportional to tow distance. "Offset, hauls ≥ 0.5 nmi": the final model without the tows shorter than 0.5 nmi. "No distance offset, log(distance) term": the offset keeps only the trawl width (at a tow of median length, so that the index is still a density), and distance enters only as a fixed effect, log(distance), so catch ∝ distance^b and the data estimate b (b = 1 is the swept-area offset). Refitted indices (orange) against the final-model index (black), each divided by its mean; bands: 95 % confidence intervals. The shape difference between the indices with and without the smooth of distance is `r fmt_pct1(chg_ds$shape_diff)`, largest in `r chg_ds$year_max`. Without distance in the offset (catch ∝ distance^b): `r fmt_pct1(chg_pw$shape_diff)`, largest in `r chg_pw$year_max`. The 0.5 nmi limit removes `r n_fmt(sens_md$removed)` hauls, only `r n_fmt(sens_md$removed_positive)` of them with ling, and gives a shape difference of `r fmt_pct1(chg_md$shape_diff)`, largest in `r chg_md$year_max`. The other sensitivity refits of the report give shape differences of `r fmt_pct1(other_range[1])`–`r fmt_pct1(other_range[2])`. A shape difference below about 5 % is small against the standard error of the annual index. New against previous final model: the new final model (`r fmt_terms(final_formula)`) against the previous one (`r fmt_terms(prev_post$formula)`), which differ in the distance smooth and in the survey (cruise-series) effect, both selected by the cross-validated model selection; shape difference `r fmt_pct1(chg_prev$shape_diff)`, largest in `r chg_prev$year_max`.
 :::
 
 ## Since `r size_from`, `r fmt_range(fish_recent$share)` of the measured ling are of fishable size {#size-dist .full-figure}
