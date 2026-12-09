@@ -748,8 +748,12 @@ report_leave_out <- function(ctx, label, grid, id_col, ids = NULL, n_workers = 7
 #'   collapses to a straight line (or to nothing) when the data do not support more (reviewers'
 #'   question on tow duration, 2026-12-07; distance rather than duration, because the swept area
 #'   is built from it, it is never missing, and log distance and log duration correlate at
-#'   r = 0.96). Holds the AIC difference, the linear part and SDs of the smooth (`smooth`) and
-#'   the effect along distance (`effect`, from [report_distance_effect()]).
+#'   r = 0.96). When the product's model already contains `s(distance)` (selected in the model
+#'   selection), the refit instead drops it, so the test compares the model with and without the
+#'   smooth either way. Holds the AIC difference (refit minus product, `delta_aic`), the AIC of
+#'   the model with the smooth minus the model without it (`aic_smooth`), the linear part and SDs
+#'   of the smooth (`smooth`) and the effect along distance (`effect`, from
+#'   [report_distance_effect()]), both from the model with the smooth.
 #' * `min-distance-0.5`: total biomass without the hauls shorter than 0.5 nmi (lower distance
 #'   limit 0.5 instead of 0.3 nmi).
 #'
@@ -821,7 +825,10 @@ run_report_sensitivity <- function(ctx, grid, variant) {
       s$dispformula <- ~ fsurvey
       "Survey-specific dispersion"
     },
-    "distance-smooth" = {
+    "distance-smooth" = if (has_distance_smooth(s$formula)) {
+      s$formula <- stats::update(s$formula, . ~ . - s(distance))
+      "Without the smooth of tow distance"
+    } else {
       s$formula <- stats::as.formula(paste(deparse1(s$formula), "+ s(distance)"))
       "Smooth of tow distance"
     },
@@ -840,7 +847,7 @@ run_report_sensitivity <- function(ctx, grid, variant) {
     if (is.factor(m$data[[v]]) && v != "fyear") g[[v]] <- factor(as.character(g[[v]]), levels = levels(m$data[[v]]))
   }
   # Distance smooth: predict for a tow of median length (the choice only moves the level)
-  if (variant == "distance-smooth") g$distance <- stats::median(m$data$distance)
+  if (variant == "distance-smooth") g$distance <- stats::median(fit$data$distance)
   out <- list(variant = variant, label = label, product = product,
               index = predict_index(m, g, area = grid_cell_area_nmi2, bias_correct = FALSE),
               full = full, removed = removed, removed_positive = NA_integer_,
@@ -852,14 +859,26 @@ run_report_sensitivity <- function(ctx, grid, variant) {
     out$disp <- report_dispersion_by_series(m)
   }
   if (variant == "distance-smooth") {
+    with_smooth <- if (has_distance_smooth(m$formula[[1]])) m else fit
     out$delta_aic <- stats::AIC(m) - stats::AIC(fit)
-    out$smooth <- report_distance_smooth_pars(m)
-    out$effect <- report_distance_effect(m, g)
-    saveRDS(m, report_fit_file(ctx, "sens-distance-smooth"))  # for follow-up analyses of the effect
+    out$aic_smooth <- if (identical(with_smooth, m)) out$delta_aic else -out$delta_aic
+    out$smooth_in_final <- !identical(with_smooth, m)
+    out$smooth <- report_distance_smooth_pars(with_smooth)
+    out$effect <- report_distance_effect(with_smooth, g)
+    if (identical(with_smooth, m)) saveRDS(m, report_fit_file(ctx, "sens-distance-smooth"))  # for follow-up analyses
   }
   if (variant == "min-distance-0.5") out$removed_positive <- sum(fit$data$distance < 0.5 & fit$data$value > 0)
   saveRDS(out, report_cache(ctx, paste0("sens-", variant)))
   invisible(out)
+}
+
+#' Does a model formula contain a smooth of tow distance?
+#'
+#' @param f A formula (or a list of formulas, of which the first is used).
+#' @return TRUE when `s(distance)` is a term.
+has_distance_smooth <- function(f) {
+  if (is.list(f)) f <- f[[1]]
+  "s(distance)" %in% attr(stats::terms(f), "term.labels")
 }
 
 #' Linear part and wiggliness of the distance smooth in each component of a delta model
