@@ -31,3 +31,5 @@ Follow-up of [[reviewer-size-fishable-2026-12]]: how should month enter the tusk
 | Fishable | Day-of-year smooth, coastal | −5.6 | −25.2 ± 29.3 | pass | 36 % |
 
 Reading: a coastal-specific month effect (factor or smooth) lowers AIC slightly but predicts no better, and it keeps the rise (31–36 %); the November scaling is not an artefact of pooling the coastal survey with the other series. Only dropping month lowers the rise (to ~20 %): for the fishable index it is about 1 SE better by CV but 32 AIC worse; for the total it is worse by both (2.2 SE). The total final model fails a sanity check (`report_passes()`), as do all total variants. Suggested: keep `fmonth` (final model); report the no-month index as a sensitivity for the reviewers. Not yet written into the validate documents (user closed the thread 2026-12-09); the summary is in `data/output/tusk/selection-month/month-variants.rds` (laptop and Eucleia).
+
+**Decision 2026-12-09 (user): keep `fmonth`** (final model unchanged); the no-month index can be shown to the reviewers as a sensitivity.
