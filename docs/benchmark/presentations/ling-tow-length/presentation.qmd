@@ -84,7 +84,16 @@ sens_ds <- rep_cache("sens-distance-smooth")
 sens_md <- rep_cache("sens-min-distance-0.5")
 chg_ds <- sensitivity_change(sens_ds)
 chg_md <- sensitivity_change(sens_md)
-tow_range <- sort(round(100 * c(chg_ds$shape_diff, chg_md$shape_diff)))
+# Catch models without distance in the offset (width offset only; distance as a fixed effect)
+sens_pw <- rep_cache("sens-no-offset-power")
+sens_sl <- rep_cache("sens-no-offset-smooth")
+chg_pw <- sensitivity_change(sens_pw)
+chg_sl <- sensitivity_change(sens_sl)
+pw <- dplyr::filter(sens_pw$power, component == "catch")
+pw_enc <- dplyr::filter(sens_pw$power, component == "encounter")
+pw_pos <- dplyr::filter(sens_pw$power, component == "positive")
+fmt_b <- function(x) sprintf("%.2f", x)
+tow_range <- sort(round(100 * c(chg_ds$shape_diff, chg_md$shape_diff, chg_pw$shape_diff)))
 sm_enc <- dplyr::filter(sens_ds$smooth, component == "encounter")
 sm_pos <- dplyr::filter(sens_ds$smooth, component == "positive")
 eff <- sens_ds$effect
@@ -115,6 +124,7 @@ sens_tab <- doc_table_shape("report", "tbl-report-sens") |>
   dplyr::transmute(change = Change, shape = num(`Shape difference`) / 100, sanity = Sanity) |>
   dplyr::mutate(tow = change %in% tow_tests)
 if (!all(tow_tests %in% sens_tab$change)) stop("The report table lacks the tow-length refits; rerender the report.")
+sens_tab <- dplyr::bind_rows(sens_tab, tibble::tibble(change = sens_pw$label, shape = chg_pw$shape_diff, sanity = NA_character_, tow = TRUE))
 other_range <- range(sens_tab$shape[!sens_tab$tow])
 
 # Tusk, for the conclusion: the same two refits
@@ -170,7 +180,34 @@ fig_effect <- ggplot2::ggplot(eff_long, ggplot2::aes(distance, rel)) +
   ggplot2::theme(panel.spacing = ggplot2::unit(1.5, "lines"))
 fig_effect <- save_fig(fig_effect, "distance-effect", 14.5, 6.4)
 
-fig_refits <- plot_sensitivity_refits(list(sens_ds, sens_md), ncol = 2, base_size = base_size) +
+# Expected catch along tow distance: the offset (catch proportional to distance) times the
+# distance smooth of the final model, relative to a tow of median length
+dist_hi <- stats::quantile(rep_ctx$dt$distance, 0.95)
+catch_eff <- dplyr::transmute(eff, distance, prop = distance / dist_med, rel = rel * prop, lwr = lwr * prop, upr = upr * prop)
+pow_eff <- dplyr::transmute(catch_eff, distance, rel = prop^pw$estimate,
+                            lwr = prop^ifelse(prop < 1, pw$conf.high, pw$conf.low),
+                            upr = prop^ifelse(prop < 1, pw$conf.low, pw$conf.high))
+catch_at <- function(d, col = "rel") unname(catch_eff[[col]][which.min(abs(catch_eff$distance - d))])
+dbl <- c(est = catch_at(2 * dist_med), lwr = catch_at(2 * dist_med, "lwr"), upr = catch_at(2 * dist_med, "upr"))
+fig_catch <- ggplot2::ggplot(dplyr::filter(catch_eff, distance <= dist_hi), ggplot2::aes(distance, rel)) +
+  ggplot2::geom_ribbon(ggplot2::aes(ymin = lwr, ymax = upr), fill = blue, alpha = 0.2) +
+  ggplot2::geom_line(ggplot2::aes(y = prop, colour = "Proportional to distance (offset alone)"), linetype = 2, linewidth = 0.9) +
+  ggplot2::geom_ribbon(data = dplyr::filter(pow_eff, distance <= dist_hi), ggplot2::aes(ymin = lwr, ymax = upr), fill = orange, alpha = 0.15) +
+  ggplot2::geom_line(data = dplyr::filter(pow_eff, distance <= dist_hi), ggplot2::aes(colour = "No distance offset: catch \u221d distance^b"), linewidth = 1.2) +
+  ggplot2::geom_line(ggplot2::aes(colour = "Final model (offset and s(distance))"), linewidth = 1.2) +
+  ggplot2::geom_rug(data = dplyr::filter(rug_dt, distance <= dist_hi), ggplot2::aes(x = distance), inherit.aes = FALSE, sides = "b",
+                    alpha = 0.15, length = ggplot2::unit(0.03, "npc")) +
+  ggplot2::scale_colour_manual(values = c("Final model (offset and s(distance))" = blue, "No distance offset: catch \u221d distance^b" = orange, "Proportional to distance (offset alone)" = "grey30"), name = NULL) +
+  ggplot2::guides(colour = ggplot2::guide_legend(nrow = 2)) +
+  ggplot2::scale_x_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.02))) +
+  ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.05))) +
+  ggplot2::coord_cartesian(ylim = c(0, 1.25 * dist_hi / dist_med)) +
+  ggplot2::labs(x = "Tow distance (nmi)", y = "Expected catch\n(median tow = 1)") +
+  deck_theme(base_size) +
+  ggplot2::theme(legend.position = "bottom", legend.key.width = ggplot2::unit(3, "lines"))
+fig_catch <- save_fig(fig_catch, "expected-catch", 14.5, 6.4)
+
+fig_refits <- plot_sensitivity_refits(list(sens_ds, sens_md, sens_pw), ncol = 3, base_size = base_size) +
   deck_theme(base_size) +
   ggplot2::scale_x_continuous(breaks = seq(1990, 2030, 10)) +
   ggplot2::theme(legend.position = "bottom")
@@ -384,7 +421,19 @@ AIC `r sprintf("%.1f", aic_ds)` with the smooth`r if (ds_in_final) " (now a fixe
 **1:30.** Density predicted by the `r if (ds_in_final) "final model, which contains the distance smooth," else "refit with the distance smooth"`, relative to a tow of median length (`r sprintf("%.1f", dist_med)` nmi), on a log scale; bands: 95 % confidence intervals of the distance effect alone (draws from the joint precision); ticks: tows with ling. Encounter: linear part `r sprintf("%.2f", sm_enc$estimate)` (95 % CI `r sprintf("%.2f", sm_enc$conf.low)` to `r sprintf("%.2f", sm_enc$conf.high)`; on the scaled basis of the smooth, so only whether the CI excludes zero matters, not the sign or size; the direction is read from the curve), wiggly SD `r sprintf("%.2f", sm_enc$smooth_sd)`: the encounter at a 2.5 nmi tow is `r sprintf("%.2f", eff_at(2.5, "rel1"))` (95 % CI `r sprintf("%.2f", eff_at(2.5, "lwr1"))`–`r sprintf("%.2f", eff_at(2.5, "upr1"))`) of a median tow, so long tows encounter ling less often than proportional scaling predicts. Positive catch: wiggly SD `r sprintf("%.2f", sm_pos$smooth_sd)`, flat over most tows and rising only where tows are few. Combined: `r sprintf("%.2f", eff$rel[1])` at `r sprintf("%.1f", eff$distance[1])` nmi and `r sprintf("%.2f", eff_at(2.5))` at 2.5 nmi. `r if (aic_ds < -2) "The AIC prefers the smooth, so some tow-length effect remains after the offset" else "The AIC does not clearly prefer the smooth"``r if (ds_in_final) ", and the cross-validated model selection kept it" else ""`; the next slide shows what it does to the index.
 :::
 
-## The tow-length refits differ in shape from the index by `r if (max(tow_range) < 5) "only " else ""``r paste(unique(tow_range), collapse = "\u2013")` % {#shape .figure-tabs}
+## Doubling the tow from `r sprintf("%.1f", dist_med)` nmi raises the expected catch ×`r sprintf("%.1f", dbl["est"])` {#expected-catch .full-figure}
+
+![](`r fig_catch`){width="100%" fig-alt="Expected ling catch relative to a tow of median length against tow distance, from the final model, with the line for catch proportional to distance."}
+
+::: {.takeaway}
+Final model ×`r sprintf("%.1f", dbl["lwr"])`–`r sprintf("%.1f", dbl["upr"])` (95 % CI) · no distance offset: b = `r fmt_b(pw$estimate)` (`r fmt_b(pw$conf.low)`–`r fmt_b(pw$conf.high)`) · proportional: b = 1
+:::
+
+::: {.notes}
+**1:00.** Same final model as the previous slide, but on the catch scale: the expected catch of a tow is the swept-area offset (catch proportional to distance, dashed line) times the effect of the distance smooth, both relative to a tow of median length (`r sprintf("%.1f", dist_med)` nmi), on a linear scale so that proportional catch is a straight line through the origin. Location, year, survey and depth are held fixed; band: 95 % confidence interval of the distance effect (narrow near the median tow, which is the reference); ticks: tows with ling; tows longer than `r sprintf("%.1f", dist_hi)` nmi (5 % of the tows) are not drawn. A tow of `r sprintf("%.1f", 2 * dist_med)` nmi is expected to catch ×`r sprintf("%.2f", dbl["est"])` (95 % CI `r sprintf("%.2f", dbl["lwr"])`–`r sprintf("%.2f", dbl["upr"])`) of a median tow, against ×2 if catch were proportional to distance; a `r sprintf("%.1f", min(catch_eff$distance))` nmi tow catches `r sprintf("%.2f", catch_eff$rel[1])` of a median tow, against `r sprintf("%.2f", catch_eff$prop[1])` if proportional. So short tows catch relatively more and long tows relatively less than the swept area alone predicts (herding or saturation); the smooth in the final model corrects for this. Orange: a catch model without distance in the offset (the offset keeps only the trawl width, at a median tow) and log(distance) as a fixed effect, so catch ∝ distance^b; band: 95 % CI of b. b = `r fmt_b(pw$estimate)` (95 % CI `r fmt_b(pw$conf.low)`–`r fmt_b(pw$conf.high)`), the sum of the encounter (`r fmt_b(pw_enc$estimate)`) and positive-catch (`r fmt_b(pw_pos$estimate)`, CI `r fmt_b(pw_pos$conf.low)` to `r fmt_b(pw_pos$conf.high)`) exponents: doubling a tow raises the catch ×`r sprintf("%.2f", 2^pw$estimate)` (×`r sprintf("%.2f", 2^pw$conf.low)`–`r sprintf("%.2f", 2^pw$conf.high)`). A longer tow mainly raises the chance of catching ling, not the size of a positive catch. Its AIC is `r sprintf("%.1f", sens_pw$delta_aic)` relative to the final model (same catch response), so the simpler power law fits at least as well as the offset with s(distance). A smooth of log distance instead of the power collapsed to the same straight line (AIC `r sprintf("%+.1f", sens_sl$delta_aic - sens_pw$delta_aic)` for its extra smoothing parameters; index shape `r fmt_pct1(chg_sl$shape_diff)`). `r if (isTRUE(sens_pw$all_ok) && isTRUE(sens_sl$all_ok)) "Both refits pass the sanity checks." else "Not all refits pass the sanity checks."` The index shape differs from the final model by `r fmt_pct1(chg_pw$shape_diff)` (next slide).
+:::
+
+## The tow-length refits differ in shape from the index by `r if (max(tow_range) < 5) "only " else ""``r paste(unique(range(tow_range)), collapse = "\u2013")` % {#shape .figure-tabs}
 
 ::: {.panel-tabset}
 ### Refitted indices
@@ -401,11 +450,11 @@ AIC `r sprintf("%.1f", aic_ds)` with the smooth`r if (ds_in_final) " (now a fixe
 :::
 
 ::: {.takeaway}
-Shape difference · `r if (ds_in_final) "without" else "with"` s(distance): `r fmt_pct1(chg_ds$shape_diff)` · ≥ 0.5 nmi: `r fmt_pct1(chg_md$shape_diff)` (`r n_fmt(sens_md$removed)` hauls, `r n_fmt(sens_md$removed_positive)` with ling)
+Shape difference · `r if (ds_in_final) "without" else "with"` s(distance): `r fmt_pct1(chg_ds$shape_diff)` · ≥ 0.5 nmi: `r fmt_pct1(chg_md$shape_diff)` · no distance offset: `r fmt_pct1(chg_pw$shape_diff)`
 :::
 
 ::: {.notes}
-**1:30.** Refitted indices (orange) against the final-model index (black), each divided by its mean; bands: 95 % confidence intervals. The shape difference between the indices with and without the smooth of distance is `r fmt_pct1(chg_ds$shape_diff)`, largest in `r chg_ds$year_max`. The 0.5 nmi limit removes `r n_fmt(sens_md$removed)` hauls, only `r n_fmt(sens_md$removed_positive)` of them with ling, and gives a shape difference of `r fmt_pct1(chg_md$shape_diff)`, largest in `r chg_md$year_max`. The other sensitivity refits of the report give shape differences of `r fmt_pct1(other_range[1])`–`r fmt_pct1(other_range[2])`. A shape difference below about 5 % is small against the standard error of the annual index. New against previous final model: the new final model (`r fmt_terms(final_formula)`) against the previous one (`r fmt_terms(prev_post$formula)`), which differ in the distance smooth and in the survey (cruise-series) effect, both selected by the cross-validated model selection; shape difference `r fmt_pct1(chg_prev$shape_diff)`, largest in `r chg_prev$year_max`.
+**1:30.** Refitted indices (orange) against the final-model index (black), each divided by its mean; bands: 95 % confidence intervals. The shape difference between the indices with and without the smooth of distance is `r fmt_pct1(chg_ds$shape_diff)`, largest in `r chg_ds$year_max`. Without distance in the offset (catch ∝ distance^b): `r fmt_pct1(chg_pw$shape_diff)`, largest in `r chg_pw$year_max`. The 0.5 nmi limit removes `r n_fmt(sens_md$removed)` hauls, only `r n_fmt(sens_md$removed_positive)` of them with ling, and gives a shape difference of `r fmt_pct1(chg_md$shape_diff)`, largest in `r chg_md$year_max`. The other sensitivity refits of the report give shape differences of `r fmt_pct1(other_range[1])`–`r fmt_pct1(other_range[2])`. A shape difference below about 5 % is small against the standard error of the annual index. New against previous final model: the new final model (`r fmt_terms(final_formula)`) against the previous one (`r fmt_terms(prev_post$formula)`), which differ in the distance smooth and in the survey (cruise-series) effect, both selected by the cross-validated model selection; shape difference `r fmt_pct1(chg_prev$shape_diff)`, largest in `r chg_prev$year_max`.
 :::
 
 ## Since `r size_from`, `r fmt_range(fish_recent$share)` of the measured ling are of fishable size {#size-dist .full-figure}
@@ -448,7 +497,7 @@ Speed `r speed_q[1]`–`r speed_q[2]` knots; short coastal tows mostly until `r 
 Tow length
 :::
 
-A small effect remains after the offset (shape difference `r fmt_pct1(chg_ds$shape_diff)`)`r if (ds_in_final) "; now modelled by s(distance) in the fixed effects" else ""`
+Catch ∝ distance^`r fmt_b(pw$estimate)`^ (CI `r fmt_b(pw$conf.low)`–`r fmt_b(pw$conf.high)`); index shape within `r fmt_pct1(max(chg_ds$shape_diff, chg_pw$shape_diff))``r if (ds_in_final) "; s(distance) in the fixed effects" else ""`
 :::
 
 ::: {.conclusion-card}

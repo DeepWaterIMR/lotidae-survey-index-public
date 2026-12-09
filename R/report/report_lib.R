@@ -756,6 +756,15 @@ report_leave_out <- function(ctx, label, grid, id_col, ids = NULL, n_workers = 7
 #'   [report_distance_effect()]), both from the model with the smooth.
 #' * `min-distance-0.5`: total biomass without the hauls shorter than 0.5 nmi (lower distance
 #'   limit 0.5 instead of 0.3 nmi).
+#' * `no-offset-power` and `no-offset-smooth`: catch models in which tow distance is not part of
+#'   the offset (reviewers' question, 2026-12-09). The offset keeps only the trawl width, at a
+#'   tow of median length (log(width x median distance), so the index level stays a density),
+#'   and distance enters as a fixed effect: `log(distance)` (catch proportional to distance^b,
+#'   b = 1 being the swept-area offset) or `s(log(distance))` (any shape, shrunk towards the power
+#'   law). Any `s(distance)` of the product is removed. Requires a catch model with an offset.
+#'   Hold the AIC difference from the product (same catch response), the exponent b per component
+#'   and summed (`power`, for `no-offset-power`), and the refit is saved for the expected-catch
+#'   curve.
 #'
 #' @param ctx Report context.
 #' @param grid Report grid.
@@ -832,6 +841,16 @@ run_report_sensitivity <- function(ctx, grid, variant) {
       s$formula <- stats::as.formula(paste(deparse1(s$formula), "+ s(distance)"))
       "Smooth of tow distance"
     },
+    "no-offset-power" = , "no-offset-smooth" = {
+      if (!identical(ctx$effort, "offset")) stop("The no-offset variants need a catch model with a swept-area offset.")
+      d$log_distance <- log(d$distance)
+      d$log_width_med <- log(d$swept_area / d$distance * stats::median(d$distance))
+      s$offset <- "log_width_med"
+      f <- if (has_distance_smooth(s$formula)) stats::update(s$formula, . ~ . - s(distance)) else s$formula
+      term <- if (variant == "no-offset-power") "log_distance" else "s(log_distance)"
+      s$formula <- stats::as.formula(paste(deparse1(f), "+", term))
+      if (variant == "no-offset-power") "Distance as a power, not in the offset" else "Smooth of log distance, not in the offset"
+    },
     "min-distance-0.5" = {
       drop <- d$distance < 0.5
       removed <- sum(drop)
@@ -848,6 +867,7 @@ run_report_sensitivity <- function(ctx, grid, variant) {
   }
   # Distance smooth: predict for a tow of median length (the choice only moves the level)
   if (variant == "distance-smooth") g$distance <- stats::median(fit$data$distance)
+  if (startsWith(variant, "no-offset")) g$log_distance <- log(stats::median(fit$data$distance))
   out <- list(variant = variant, label = label, product = product,
               index = predict_index(m, g, area = grid_cell_area_nmi2, bias_correct = FALSE),
               full = full, removed = removed, removed_positive = NA_integer_,
@@ -868,9 +888,39 @@ run_report_sensitivity <- function(ctx, grid, variant) {
     if (identical(with_smooth, m)) saveRDS(m, report_fit_file(ctx, "sens-distance-smooth"))  # for follow-up analyses
   }
   if (variant == "min-distance-0.5") out$removed_positive <- sum(fit$data$distance < 0.5 & fit$data$value > 0)
+  if (startsWith(variant, "no-offset")) {
+    out$delta_aic <- stats::AIC(m) - stats::AIC(fit)
+    if (variant == "no-offset-power") out$power <- report_distance_power(m)
+    saveRDS(m, report_fit_file(ctx, paste0("sens-", variant)))
+  }
   saveRDS(out, report_cache(ctx, paste0("sens-", variant)))
   invisible(out)
 }
+
+#' Exponent of tow distance in a catch model with `log_distance` as a fixed effect
+#'
+#' In a Poisson-link delta model the expected catch is the product of the two components, so the
+#' exponent of distance is the sum of the two coefficients; its SE uses their joint covariance.
+#'
+#' @param m An sdmTMB fit with the linear term `log_distance`.
+#' @return A tibble: component (encounter, positive, catch), estimate, std.error, conf.low,
+#'   conf.high.
+report_distance_power <- function(m) {
+  est <- m$sd_report$par.fixed
+  v <- m$sd_report$cov.fixed
+  pos <- function(k) {
+    j <- match("log_distance", colnames(m$tmb_data$X_ij[[k]]))
+    if (is.na(j)) stop("No log_distance term in component ", k, ".")
+    which(names(est) == c("b_j", "b_j2")[k])[j]
+  }
+  i <- c(pos(1), pos(2))
+  e <- c(est[i], sum(est[i]))
+  se <- c(sqrt(diag(v)[i]), sqrt(sum(v[i, i])))
+  tibble::tibble(component = c("encounter", "positive", "catch"), estimate = unname(e),
+                 std.error = unname(se), conf.low = .data_ci(e, se, -1), conf.high = .data_ci(e, se, 1))
+}
+
+.data_ci <- function(e, se, sgn) unname(e + sgn * stats::qnorm(0.975) * se)
 
 #' Does a model formula contain a smooth of tow distance?
 #'
