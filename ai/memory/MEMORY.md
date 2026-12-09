@@ -33,3 +33,4 @@ One line per memory file. Read this first; open the files you need. See
 - [tow-length-review-2026-12.md](tow-length-review-2026-12.md) — reviewers' tow speed/duration/0.5 nmi questions: new data figures, s(distance) and 0.5 nmi sensitivities; distance not duration.
 - [public-mirror.md](public-mirror.md) — public GitHub repo = filtered downstream mirror (tools/public-mirror/sync-public.sh); "sync public" workflow, audit, no force-push.
 - [reviewer-size-fishable-2026-12.md](reviewer-size-fishable-2026-12.md) — reviewer follow-up after the tusk talk: size over time (both species); tusk fishable rise 2024–25 vs coastal survey moving to Nov–Dec + month effect.
+- [month-variants-2026-12.md](month-variants-2026-12.md) — tusk month variants vs final model: coastal month factor/day-of-year smooth keep the 2024–25 rise; only no-month lowers it (fishable +1 SE CV, +32 AIC); keep fmonth.
