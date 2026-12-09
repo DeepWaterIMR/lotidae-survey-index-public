@@ -83,10 +83,14 @@ stage_match <- function(n, pattern) {
   m <- regmatches(stage_section(n), regexec(pattern, stage_section(n), perl = TRUE))[[1]]
   if (length(m)) m[-1] else NULL
 }
-# Cross-validated gain of the best candidate over the incoming model, if another one ranked best.
+# Evidence of a stage: the best candidate by ELPD and, if the simpler selected one differs, its gain.
 stage_gain <- function(n) {
-  m <- stage_match(n, "ranked (.+?) highest \\(ΔELPD \\+([0-9.]+) ± ([0-9.]+) relative to the incoming model\\)")
-  if (is.null(m)) "incoming model ranked best" else sprintf("%s: ΔELPD +%s ± %s", m[1], m[2], m[3])
+  best <- stage_match(n, "Cross-validation ranked (.+?) highest")
+  sel <- stage_match(n, "The selected model is (.+?) because")
+  if (is.null(best) || is.null(sel)) return("")
+  if (identical(best, sel)) return("highest ELPD")
+  d <- stage_match(n, paste0("cannot separate it from ", gsub("([().+])", "\\\\\\1", best), " \\(ΔELPD \\+([0-9.]+) ± ([0-9.]+)\\)"))
+  if (is.null(d)) paste0(best, " best; within one SE") else sprintf("%s: ΔELPD +%s ± %s, within one SE", best, d[1], d[2])
 }
 mesh_ref <- stage_match(1, "best cutoff by ELPD among those that pass the sanity checks is ([0-9]+) km")
 grid_mard <- stage_match(6, sprintf("([0-9.]+) %% for %d km", grid_km))
@@ -134,13 +138,18 @@ survey_cv <- doc_match("report", "Their median CV is (.+?), against ([0-9]+)% fo
 region <- doc_match("report", "The ([A-Z][A-Za-z ]+?) holds on average ([0-9]+)% of the index, followed by ([A-Z][A-Za-z ]+?) \\(([0-9]+)%\\)")
 region_share <- num(region[2]) + num(region[4])
 cruise_flag <- num(doc_match("report", "Of the ([0-9]+) tested cruises, ([0-9]+) are flagged"))
-cruise_year <- doc_match("report", "in the direction of the influence of the flagged cruises? in (.+?) \\(more than")
+# NULL when the report finds no anomalous spike in the direction of the flagged cruises.
+cruise_year <- tryCatch(doc_match("report", "in the direction of the influence of the flagged cruises? in (.+?) \\(more than"),
+                        error = function(e) NULL)
 loso_tab <- doc_table("report", "tbl-report-loso")
 loso_other_year <- loso_tab$`Year of max change`[loso_tab$Series == "Other"]
 cruise_tab <- doc_table("report", "tbl-report-cruise-flag") |>
   dplyr::mutate(influence = num(Influence), leverage = num(Leverage))
 cruise_infl_series <- unique(cruise_tab$Series[cruise_tab$influence >= 0.1 & cruise_tab$leverage >= 2])
-range_km <- doc_match("validate", "Matérn range, the distance at which.*? of ([0-9]+) km \\(95 % CI [^)]*\\) in the encounter component and ([0-9]+) km")
+sp_lc <- tolower(cfg$SPECIES_NAME)
+# Block size by nearest-neighbour distance matching (kNNDM; validation document).
+block_flat <- doc_match("validate", paste0("from ([0-9]+–[0-9]+) km for ", sp_lc))
+block_target <- doc_match("validate", "half are within ([0-9]+) km for ling and ([0-9]+) km for tusk")[[if (sp_lc == "ling") 1 else 2]]
 sim_within <- paste(unique(sort(100 - sim_out)), collapse = "–")
 n_hauls_txt <- doc_match("report", "The models use ([0-9  ]+) hauls from ([0-9]{4}) to ([0-9]{4})")
 
@@ -149,6 +158,7 @@ fig_index <- doc_figure("report", "fig-report-index", transparent = "all")
 fig_effects <- doc_figure("report", "fig-report-effects", transparent = "all")
 fig_fields <- doc_figure("validate", "fig-validate-fields")
 fig_folds <- doc_figure("validate", "fig-validate-cv-fold-map", transparent = "all")
+fig_block_size <- doc_figure("validate", "fig-validate-block-size", transparent = "all")
 fig_qq <- doc_figure("report", "fig-report-qq", transparent = "all")
 fig_sim <- doc_figure("report", "fig-report-sim", transparent = "all")
 fig_region <- doc_figure("report", "fig-report-region", transparent = "all")
@@ -290,23 +300,32 @@ Density = exp(year + depth + spatial field + yearly field) · Index~y~ = Σ cell
 **2:00.** Predicted density averaged over the years: highest along the coast of northern Norway and the shelf edge. The spatial field is the persistent part of the deviation from the depth effect (the same in all years), estimated on a triangle mesh with a `r mesh_km` km cutoff. The spatiotemporal fields are one surface per year; with IID fields they are independent between years, so each year's index rests on that year's hauls, which SPiCT assumes. `r doc_note("report", "fig-report-mean-map")`
 :::
 
-## Candidates were scored on held-out `r block_km` km space–time blocks {#cv .text-figure data-section="Selection"}
+## Candidates were scored on held-out `r block_km` km space–time blocks {#cv .edge-figure data-section="Selection"}
 
-:::: {.text-figure-grid}
-::: {.text-panel}
+::: {.edge-figure-text}
 - Six stages, one aspect at a time
-- Blocks ≥ correlation range (`r range_km[1]` km): held-out hauls independent of training hauls
-- Score held-out hauls (ELPD)
-- Simplest model within one SE of the best
+- Hold out `r block_km` km blocks of one year; score the held-out hauls (ELPD)
+- Simplest model within one paired SE of the best
+
+::: {.fragment fragment-index=1}
+- Block size: held-out hauls as far from training hauls as grid cells are from hauls
+:::
 :::
 
-::: {.figure-panel}
-![](`r fig_folds`){height="690px" fig-alt="Fold assignment of hauls to space-time blocks."}
+::: {.edge-figure-panel}
+::: {.r-stack}
+::: {.fragment .fade-out fragment-index=1}
+![](`r fig_folds`){fig-alt="Fold assignment of hauls to space-time blocks."}
 :::
-::::
+
+::: {.fragment .fade-in fragment-index=1}
+![](`r fig_block_size`){fig-alt="Distance to the nearest haul of the same year for grid cells and held-out hauls, and the mismatch by block size, for ling and tusk."}
+:::
+:::
+:::
 
 ::: {.notes}
-**2:00.** Cross-validation refits each candidate with part of the hauls held out and scores how probable the held-out hauls are: the expected log predictive density (ELPD), higher is better. Random folds would leave the neighbours of a held-out haul in the training data and reward overfitting, so whole blocks of space in a year are held out, sized by the Matérn range of the first fit (`r block_km` km). The one-standard-error rule uses the paired SE of the difference. `r doc_note("validate", "fig-validate-cv-fold-map")`
+**2:00.** Cross-validation refits each candidate with part of the hauls held out and scores how probable the held-out hauls are: the expected log predictive density (ELPD), higher is better. Whole blocks of space in a year are held out, so that held-out hauls are about as far from the training hauls as the grid cells are from the hauls (nearest-neighbour distance matching, kNNDM). Half of the grid cells are within `r block_target` km of a haul of the same year. The mismatch between the two distance distributions is flat from `r block_flat` km and rises for larger blocks; the largest block of the flat part is used (parsimony: the strictest test among equally good sizes), and one size for both species, `r block_km` km. The one-standard-error rule uses the paired SE of the difference. `r doc_note("validate", "fig-validate-block-size")`
 :::
 
 ## The selection went stage by stage to the final specification {#selection .table-density data-section="Selection"}
@@ -319,7 +338,7 @@ knitr::kable(spec_tab, align = c("l", "l", "l"))
 :::
 
 ::: {.takeaway}
-ΔELPD: cross-validated gain over the incoming model (± paired SE)
+ΔELPD: cross-validated gain of the best candidate over the selected one (± paired SE)
 :::
 
 ::: {.small-note}
@@ -330,9 +349,9 @@ Details: `r doc_link("validate")`
 **2:00.** Mesh and grid are computational settings: the coarsest setting whose index is equivalent to the reference is taken. Fields, geometry, fixed effects and family are chosen by ELPD with the one-SE rule. The year factor and IID spatiotemporal fields are kept in every stage for SPiCT. The family stage compared the Poisson-link families fitted to the catch with an offset and to the density, on the density scale. Details and the stage tables: document 5, model selection (version `r doc_version("validate")`).
 :::
 
-## `r if (is.null(st_best)) "The SPiCT structure keeps a year factor and IID fields" else paste0("Smoothed fields predict better (ΔELPD +", round(num(st_best[2])), "), but SPiCT needs IID")` {#fields-choice .text-figure data-section="Selection"}
+## `r if (is.null(st_best)) "The SPiCT structure keeps a year factor and IID fields" else paste0("Smoothed fields predict better (ΔELPD +", round(num(st_best[2])), "), but SPiCT needs IID")` {#fields-choice .wide-figure data-section="Selection"}
 
-:::: {.text-figure-grid}
+:::: {.wide-figure-grid}
 ::: {.text-panel}
 - IID: each year from its own hauls
 - Smoothed fields borrow from neighbouring years
@@ -349,15 +368,25 @@ Details: `r doc_link("validate")`
 **2:00.** `r if (!is.null(st_best)) paste0("Cross-validation ranked ", st_best[1], " highest (ΔELPD +", st_best[2], " ± ", st_best[3], " relative to the IID model). ") else ""`A smoothed index given to SPiCT would count the smoothing twice: SPiCT treats each index value as an independent observation and models the dynamics between years itself. The IID structure with the fewest fields within one SE of the best SPiCT candidate was selected. The smoothed index (`r smoothed_txt`, no year factor) is reported as a reference for the trend. `r doc_note("validate", "fig-validate-fields")`
 :::
 
-## Observed data lie within the simulated range in `r sim_within` % of years {#diagnostics .diagnostic-grid data-section="Checks"}
+## Observed data lie within the simulated range in `r sim_within` % of years {#diagnostics .edge-figure data-section="Checks"}
 
-::: {.columns}
-::: {.column width="48%"}
-![](`r fig_qq`){height="650px" fig-alt="Quantile-quantile plots of randomised quantile residuals."}
+::: {.edge-figure-text}
+- Residuals: randomised quantile residuals against the normal distribution
+
+::: {.fragment fragment-index=1}
+- Simulations: share of zero hauls and mean density by year, observed against simulated from the fitted model
+:::
 :::
 
-::: {.column width="48%"}
-![](`r fig_sim`){height="650px" fig-alt="Observed and simulated share of zero hauls and mean density by year."}
+::: {.edge-figure-panel}
+::: {.r-stack}
+::: {.fragment .fade-out fragment-index=1}
+![](`r fig_qq`){fig-alt="Quantile-quantile plots of randomised quantile residuals."}
+:::
+
+::: {.fragment .fade-in fragment-index=1}
+![](`r fig_sim`){fig-alt="Observed and simulated share of zero hauls and mean density by year."}
+:::
 :::
 :::
 
@@ -365,64 +394,58 @@ Details: `r doc_link("validate")`
 **1:30.** Title: the observed share of empty hauls (`r 100 - sim_out[1]` % of years) and the observed mean density (`r 100 - sim_out[2]` %) lie inside the 95 % range of the simulations. All three models converged with a positive-definite Hessian and passed the sdmTMB sanity checks. Left: randomised quantile residuals; the positive-catch residuals of the total biomass model have a skewness of `r resid_skew`. Right: 100 data sets simulated from the fitted model; the observed share of empty hauls lies outside the 95 % range in `r sim_out[1]` % of the years and the mean density in `r sim_out[2]` %, against 5 % expected. `r doc_note("report", "fig-report-sim")`
 :::
 
-## Biomass peaked in `r peak_year`; last five years at `r format(round(last5_ratio, 2), nsmall = 2)` × the mean {#indices .text-figure data-section="Index"}
+## Biomass peaked in `r peak_year`; last five years at `r format(round(last5_ratio, 2), nsmall = 2)` × the mean {#indices .edge-figure data-section="Index"}
 
-:::: {.text-figure-grid}
-::: {.text-panel}
+::: {.edge-figure-text}
 - Lowest in `r low_year`
 - Median CV: `r fmt_pct(cv_total)` total, `r fmt_pct(cv_fish)` fishable
 - Fishable > total in `r length(fish_over)` years: too few fishable hauls
 :::
 
-::: {.figure-panel}
-![](`r fig_index`){height="740px" fig-alt="Survey biomass indices of ling with confidence intervals and CV."}
+::: {.edge-figure-panel}
+![](`r fig_index`){fig-alt="Survey biomass indices of ling with confidence intervals and CV."}
 :::
-::::
 
 ::: {.notes}
 **2:00.** A: biomass in the prediction region; B: each index divided by its mean; C: CV by year. The fishable index exceeds the total index in `r and_list(fish_over)`, which cannot be true for the stock; it rests on few hauls with fishable ling, so it is shown alongside but not recommended. The smoothed index (`r smoothed_txt`) is a reference for the trend only. `r doc_note("report", "fig-report-index")`
 :::
 
-## `r region[1]` and `r region[3]` hold `r region_share` % of the index {#region .text-figure data-section="Index"}
+## `r region[1]` and `r region[3]` hold `r region_share` % of the index {#region .edge-figure data-section="Index"}
 
-:::: {.text-figure-grid}
-::: {.text-panel}
+::: {.edge-figure-text}
 - `r region[1]`: `r region[2]` %
 - `r region[3]`: `r region[4]` %
 - Survey coverage of the areas differs by year
 :::
 
-::: {.figure-panel}
-::: {.panel-tabset}
-### Areas
+::: {.edge-figure-panel}
+::: {.r-stack}
+::: {.fragment .fade-out fragment-index=1}
+![](`r fig_region_map`){fig-alt="Areas used for the regional split of the index."}
+:::
 
-![](`r fig_region_map`){height="620px" fig-alt="Areas used for the regional split of the ling index."}
-
-### Share
-
-![](`r fig_region`){height="620px" fig-alt="Regional composition of the ling indices."}
+::: {.fragment .fade-in fragment-index=1}
+![](`r fig_region`){fig-alt="Regional composition of the indices."}
 :::
 :::
-::::
+:::
 
 ::: {.notes}
 **1:30.** The index is a sum over cells, so it can be split by area without refitting. In the IID model the areas follow the total closely, because its year factor scales all cells alike; the smoothed model, which has no year factor, is the better guide to changes in distribution. `r doc_note("report", "fig-report-region")`
 :::
 
-## The index shows little retrospective bias (Mohn's ρ = `r mohn[1]`) {#retro .text-figure data-section="Checks"}
+## The index shows little retrospective bias (Mohn's ρ = `r mohn[1]`) {#retro .edge-figure data-section="Checks"}
 
-:::: {.text-figure-grid}
-::: {.text-panel}
+::: {.edge-figure-text}
 - Up to 5 years removed in turn
 - Total: ρ = `r mohn[1]`
 - Fishable: ρ = `r mohn[2]`
 - Acceptable: −0.15 to 0.20
 :::
 
-::: {.figure-panel}
-![](`r fig_retro`){height="690px" fig-alt="Retrospective analysis of the ling indices."}
+::: {.edge-figure-panel}
+![](`r fig_retro`){fig-alt="Retrospective analysis of the ling indices."}
 :::
-::::
 
 ::: {.notes}
 **1:30.** Mohn's ρ is the mean relative revision of the terminal-year index when more years are added. The range −0.15 to 0.20 is that of Hurtado-Ferro et al. (2015) for the biomass of a long-lived species, a loose benchmark for a survey index. With a year factor and IID fields nothing carries a revision forward; revisions come only through the shared parameters. `r doc_note("report", "fig-report-retro")`
@@ -433,7 +456,7 @@ Details: `r doc_link("validate")`
 ::: {.panel-tabset}
 ### Indices
 
-:::: {.text-figure-grid}
+:::: {.wide-figure-grid}
 ::: {.text-panel}
 - The Coastal Survey drives the index
 - Other surveys make the compiled index more robust to disturbances in CoastalS coverage
@@ -458,7 +481,7 @@ Details: `r doc_link("validate")`
 ::: {.panel-tabset}
 ### Leave one survey out
 
-:::: {.text-figure-grid}
+:::: {.wide-figure-grid}
 ::: {.text-panel}
 - `r loso_max$series` important throughout the time series
 - Other surveys in the beginning (largest change `r loso_other_year`)
@@ -475,7 +498,7 @@ Details: `r doc_link("validate")`
 
 ### Cruises
 
-:::: {.text-figure-grid}
+:::: {.wide-figure-grid}
 ::: {.text-panel}
 - `r if (length(cruise_infl_series) == 1) paste("All influential cruises from", cruise_infl_series) else paste("Influential cruises from", and_list(cruise_infl_series))`
 :::
@@ -487,7 +510,7 @@ Details: `r doc_link("validate")`
 :::
 
 ::: {.notes}
-**2:30.** Shape difference: the typical difference between the two indices after rescaling them to the same mean (geometric mean absolute deviation of the yearly log ratios from their mean), zero for a pure level shift; only the relative changes between years are used in SPiCT. Without `r loso_max$series` the shape difference is `r fmt_pct(loso_max$trend)` and the level by a factor `r loso_max$level`. Of the sensitivity refits, `r sens_max$change` gives the largest shape difference (`r fmt_pct(sens_max$trend)`). Of the `r cruise_flag[1]` tested cruises, `r cruise_flag[2]` move the index of their year more than their share of the hauls warrants; the index of `r cruise_year` stands out from its neighbouring years in their direction, and those cruises should be checked for gear or sampling problems. `r doc_note("report", "fig-report-loso")`
+**2:30.** Shape difference: the typical difference between the two indices after rescaling them to the same mean (geometric mean absolute deviation of the yearly log ratios from their mean), zero for a pure level shift; only the relative changes between years are used in SPiCT. Without `r loso_max$series` the shape difference is `r fmt_pct(loso_max$trend)` and the level by a factor `r loso_max$level`. Of the sensitivity refits, `r sens_max$change` gives the largest shape difference (`r fmt_pct(sens_max$trend)`). Of the `r cruise_flag[1]` tested cruises, `r cruise_flag[2]` move the index of their year more than their share of the hauls warrants`r if (is.null(cruise_year)) ", but they create no anomalous spikes, so none is removed." else paste0("; the index of ", cruise_year, " stands out from its neighbouring years in their direction, and those cruises should be checked for gear or sampling problems.")` `r doc_note("report", "fig-report-loso")`
 :::
 
 ## `r if (is.null(spict_short)) "The SPiCT index choice is open" else paste0("Proposed for approval: the ", spict_short, " index for SPiCT")` {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}

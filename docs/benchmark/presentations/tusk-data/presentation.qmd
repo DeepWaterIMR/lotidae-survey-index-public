@@ -372,10 +372,9 @@ Inside the prediction region around the tusk catches
 **2:00.** Valid haul: bottom trawl, research or chartered vessel, gear condition 1–2, sample quality 1 (CoastalS also 2), regular station types, tow distance 0.3–5 nmi, specified gear code, no Russian vessels, position consistent with depth. The prediction region is the `r cfg$REGION_BUFFER_KM` km buffered concave hull of the hauls with tusk, cut to `r area_short`; it removed `r n_fmt(n_region_removed)` mostly zero hauls far from where tusk occur. Details: document 2, haul filter. True zeros are kept. Fishable biomass per haul: the catch weight times the fishable share of the measured length sample (weights from the length–weight relationship); hauls without a length sample get an imputed share (document 3).
 :::
 
-## The survey mix changes over time, which a simple mean cannot handle {#coverage .wide-figure data-section="Data"}
+## The survey mix changes over time, which a simple mean cannot handle {#coverage .edge-figure data-section="Data"}
 
-:::: {.wide-figure-grid}
-::: {.text-panel}
+::: {.edge-figure-text}
 - Series start, stop and change their share
 - A mean over hauls mixes these changes with changes in the stock
 
@@ -384,18 +383,17 @@ Inside the prediction region around the tusk catches
 :::
 :::
 
-::: {.figure-panel}
+::: {.edge-figure-panel}
 ::: {.r-stack}
 ::: {.fragment .fade-out fragment-index=1}
-![](`r fig_coverage`){height="680px" fig-alt="Positive tusk hauls and catch by year and cruise series."}
+![](`r fig_coverage`){fig-alt="Positive tusk hauls and catch by year and cruise series."}
 :::
 
 ::: {.fragment .fade-in fragment-index=1}
-![](`r fig_zero`){width="100%" fig-alt="Annual share of hauls without tusk by cruise series."}
+![](`r fig_zero`){fig-alt="Annual share of hauls without tusk by cruise series."}
 :::
 :::
 :::
-::::
 
 ::: {.notes}
 **2:30.** This is the reason for a model-based index: the model predicts the same area every year whatever the survey effort. `r doc_note("selection", "fig-survey-catch-year")`
@@ -425,10 +423,9 @@ plot_density_total(dt)
 **1:30.** Swept-area biomass density of total tusk (kg per nmi²) in all retained hauls, `r years[1]`–`r years[2]`; circle size and colour by density. Most of the catch is along the coast from Møre to Troms, with smaller catches on the shelf edge and in the southwestern Barents Sea (check against the map). The fishable density map in document 3 shows the same pattern. `r doc_note("data", "fig-density-map")`
 :::
 
-## `r if (dep$med_survey < dep$med_longline) "Surveys catch tusk shallower than the longline fishery" else "Survey and longline catches of tusk by depth"` {#depth .text-figure data-section="Data"}
+## `r if (dep$med_survey < dep$med_longline) "Surveys catch tusk shallower than the longline fishery" else "Survey and longline catches of tusk by depth"` {#depth .edge-figure data-section="Data"}
 
-:::: {.text-figure-grid}
-::: {.text-panel}
+::: {.edge-figure-text}
 - Median catch depth: survey `r round(dep$med_survey)` m, longline `r round(dep$med_longline)` m
 - Survey hauls with tusk: `r pct(dep$enc[["shallow"]])` above `r dep$split_m` m, `r pct(dep$enc[["deep"]])` below
 - Fishable-size survey tusk: median `r round(dep$med_survey_fishable)` m
@@ -438,24 +435,23 @@ Does the survey index follow the deeper, fished part of the stock?
 :::
 :::
 
-::: {.figure-panel}
+::: {.edge-figure-panel}
 ```{r}
 #| label: plot-depth
-#| fig-width: 9.4
-#| fig-height: 6.6
+#| fig-width: 7.6
+#| fig-height: 8.8
 #| out-width: 100%
 dep$plot
 ```
 :::
-::::
 
 ::: {.notes}
 **2:00.** Top: depth distribution of the survey hauls (effort, dashed), of the survey tusk catch (catch-weighted) and of the reference-fleet longline tusk catch (`r n_fmt(dep$n_sets)` sets with tusk in `r area_short`, `r dep$years[1]`–`r dep$years[2]`, catch-weighted; read from the Biotic database at render time, confidential, aggregated here). Bottom: share of survey hauls with tusk by 50-m depth bin (bins with at least 20 hauls). Median haul depth `r round(dep$med_hauls)` m; 90 % of the longline catch is shallower than `r round(dep$q90_longline)` m. Within the coastal survey `r pct(dep$enc_coastal[["shallow"]])` of hauls above `r dep$split_m` m and `r pct(dep$enc_coastal[["deep"]])` below catch tusk. Bergstad and Hareide (1996) describe tusk as living on rough, rocky bottom on the shelf and upper slope, ground that trawls avoid, and the fleet sets its lines where tusk are dense, so longline depths are not a random sample of the stock. For the index this matters only if the trawlable and untrawlable parts of the stock change differently; the trawl index is used for the trend and should be compared with the longline index. `r doc_note("data", "fig-depth")`
 :::
 
-## Fishable tusk are ≥ `r cfg$OVER_CM` cm, from the longline length distribution {#fishable-length .text-figure data-section="Fishable biomass"}
+## Fishable tusk are ≥ `r cfg$OVER_CM` cm, from the longline length distribution {#fishable-length .wide-figure data-section="Fishable biomass"}
 
-:::: {.text-figure-grid}
+:::: {.wide-figure-grid}
 ::: {.text-panel}
 - Threshold: first length where longline catches reach `r pct(cfg$FISHABLE_PROP)` of the mode (`r fl$mode` cm)
 - `r pct(fl$share_above)` of longline tusk are above it
@@ -465,8 +461,8 @@ dep$plot
 ::: {.figure-panel}
 ```{r}
 #| label: plot-fishable-length
-#| fig-width: 9.4
-#| fig-height: 5.8
+#| fig-width: 10.5
+#| fig-height: 6.6
 #| out-width: 100%
 fl$plot
 ```
@@ -492,10 +488,9 @@ fl$plot
 **1:30.** Unlike ling, most tusk catches contain fish above the threshold, so the fishable index rests on `r pct(n_pos_fishable / n_pos)` of the hauls with tusk. It still depends on length sampling. Whether SPiCT gets the total or the fishable index is open (next talk). `r doc_note("data", "fig-length-coverage")`
 :::
 
-## Raw survey data before modelling {#raw-annual .text-figure data-section="Data"}
+## Raw survey data before modelling {#raw-annual .edge-figure data-section="Data"}
 
-:::: {.text-figure-grid}
-::: {.text-panel}
+::: {.edge-figure-text}
 - All series pooled, year by year
 - Hauls with tusk: `r pct(min(raw_annual$pos))`–`r pct(max(raw_annual$pos))` per year
 - Mixes stock change with the changing survey mix
@@ -505,10 +500,9 @@ The baseline the model index is compared with
 :::
 :::
 
-::: {.figure-panel}
+::: {.edge-figure-panel}
 ![](`r fig_annual`){fig-alt="Annual share of hauls with tusk and mean density of total and fishable tusk over all hauls."}
 :::
-::::
 
 ::: {.notes}
 **1:30.** A: share of hauls with tusk each year; B: mean biomass density over all hauls including zeros, with 95 % confidence intervals, for total and fishable tusk. No standardisation for area, depth, season or gear: years with more coastal hauls look better because the coastal survey catches most tusk (survey-mix slide). `r n_fmt(min(raw_annual$hauls))`–`r n_fmt(max(raw_annual$hauls))` hauls per year. The next talk shows how the model index departs from these raw values and why. `r doc_note("data", "fig-annual-response")`

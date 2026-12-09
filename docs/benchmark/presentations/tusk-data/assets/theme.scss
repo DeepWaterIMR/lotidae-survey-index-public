@@ -895,3 +895,13 @@ $presentation-font-size-root: 30px;
   display: block;
   width: 100%;
 }
+
+/* Larger figures (2026-12-09): the figure column may use the content height below the title;
+   inside tabs the tab bar takes about 50 px. */
+.figure-panel img {
+  max-height: 700px;
+}
+.figure-tabs .figure-panel img,
+.figure-tabs .panel-tabset img {
+  max-height: 650px;
+}
