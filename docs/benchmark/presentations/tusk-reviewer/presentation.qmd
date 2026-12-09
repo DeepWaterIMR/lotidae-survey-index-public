@@ -312,7 +312,7 @@ Fishable share `r fmt_pct(share_base)` in `r yr_txt(per$base)` · `r fmt_pct(sha
 
 ### Relative change
 
-![Final fishable model, same ratio per cell, coloured around the index rise (white, ×`r sprintf("%.2f", attr(cr, "overall"))`): orange rose more, blue less.](`r fig_map`){height="560px" fig-alt="Map of the ratio of mean predicted fishable density in the last two years to the five years before, coloured around the overall ratio."}
+![Final fishable model, same ratio per cell, coloured around the index rise (white, ×`r sprintf("%.2f", attr(cr, "overall"))`): orange rose more than the index, blue less; `r if (min(cr$ratio) > 1) "every cell rose" else paste0(fmt_pct(mean(cr$ratio > 1)), " of the cells rose")`.](`r fig_map`){height="560px" fig-alt="Map of the ratio of mean predicted fishable density in the last two years to the five years before, coloured around the overall ratio."}
 
 ### Index by region
 
