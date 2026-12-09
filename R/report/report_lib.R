@@ -323,10 +323,7 @@ run_report_post <- function(ctx, label, grid, nsim = 100) {
                       "omega_s1", "omega_s2", "epsilon_st", "epsilon_st1", "epsilon_st2"), names(pred))
   pred <- pred[keep]
   if (delta) pred$est <- delta_log_density(pred, fit)
-  ref <- list(year = max(fit$data$year), month = unique(g$month)[1],
-              geartype = reference_gear(ctx$dt, ctx$cfg), gear_model = ctx$cfg$REFERENCE_GEAR_MODEL)
-  effects <- try(conditional_effects(fit, ref = ref), silent = TRUE)
-  if (inherits(effects, "try-error")) message("conditional_effects() failed: ", conditionMessage(attr(effects, "condition")))
+  effects <- report_effects(ctx, fit, g)
   region <- if (label == "Total biomass (IID)") {
     index_by_region(fit, newdata = g, region_col = "division", area = grid_cell_area_nmi2)
   }
@@ -343,6 +340,33 @@ run_report_post <- function(ctx, label, grid, nsim = 100) {
     effects = if (!inherits(effects, "try-error")) effects, region = region
   )
   saveRDS(out, report_cache(ctx, paste0("post-", s$file)))
+  invisible(out)
+}
+
+# Conditional effects of one fit at the references of the index (last year, reference month,
+# gear, cruise series and tow distance of the grid); the try-error if they fail.
+report_effects <- function(ctx, fit, g) {
+  ref <- list(year = max(fit$data$year), month = unique(g$month)[1],
+              geartype = reference_gear(ctx$dt, ctx$cfg), gear_model = ctx$cfg$REFERENCE_GEAR_MODEL,
+              survey = if ("fsurvey" %in% names(g)) as.character(unique(g$fsurvey))[1],
+              distance = if ("distance" %in% names(g)) unique(g$distance)[1])
+  effects <- try(conditional_effects(fit, ref = ref), silent = TRUE)
+  if (inherits(effects, "try-error")) message("conditional_effects() failed: ", conditionMessage(attr(effects, "condition")))
+  effects
+}
+
+#' Recompute the conditional effects in an existing post-<file> cache (after a change to
+#' conditional_effects(); the other post results stay as they are).
+run_report_effects <- function(ctx, label, grid) {
+  s <- ctx$products[[label]]
+  f <- report_cache(ctx, paste0("post-", s$file))
+  out <- readRDS(f)
+  fit <- readRDS(report_fit_file(ctx, s$file))
+  g <- grid_for_fit(grid, fit)
+  if ("fmonth" %in% names(g)) g$fmonth <- factor(g$fmonth, levels = levels(fit$data$fmonth))
+  effects <- report_effects(ctx, fit, g)
+  out["effects"] <- list(if (!inherits(effects, "try-error")) effects)
+  saveRDS(out, f)
   invisible(out)
 }
 

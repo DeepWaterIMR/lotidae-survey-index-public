@@ -106,7 +106,11 @@ conditional_effects <- function(fit, ref, n = 80) {
                      depth = stats::median(dat$depth))
   gear_model <- "fgear" %in% vars
   if (gear_model) base$gear_model <- ref$gear_model %||% names(which.max(table(dat$fgear)))
+  # Cruise series and tow distance at the reference of the index (REFERENCE_SURVEY, median tow)
+  if ("fsurvey" %in% vars) base$survey <- ref$survey %||% names(which.max(table(dat$fsurvey)))
+  if ("distance" %in% vars) base$distance <- ref$distance %||% stats::median(dat$distance)
   add_factors <- function(nd) {
+    if ("fsurvey" %in% vars) nd$fsurvey <- factor(nd$survey, levels = levels(dat$fsurvey))
     if ("fyear" %in% names(dat)) nd$fyear <- factor(nd$year, levels = levels(dat$fyear))
     if ("fmonth" %in% names(dat)) nd$fmonth <- factor(nd$month, levels = levels(dat$fmonth))
     if (gear_model) nd$fgear <- factor(nd$gear_model, levels = levels(dat$fgear))
@@ -130,6 +134,11 @@ conditional_effects <- function(fit, ref, n = 80) {
     if ("depth" %in% vars) vary("Depth (m)", "depth", depths),
     if ("geartype" %in% vars) vary("Gear", "geartype", sort(unique(as.character(dat$geartype)))),
     if (gear_model) vary("Gear", "gear_model", levels(dat$fgear)),
+    if ("fsurvey" %in% vars) vary("Survey", "survey", levels(dat$fsurvey)),
+    if ("distance" %in% vars) {
+      qd <- stats::quantile(dat$distance, c(0.005, 0.995), na.rm = TRUE)
+      vary("Tow distance (nmi)", "distance", seq(qd[1], qd[2], length.out = n))
+    },
     if ("fyear" %in% vars) vary("Year", "year", sort(unique(dat$year))),
     if ("fmonth" %in% vars) vary("Month", "month", sort(unique(dat$month))),
     if ("month" %in% vars) vary("Month", "month", seq(min(dat$month), max(dat$month), length.out = n))
@@ -145,7 +154,8 @@ conditional_effects <- function(fit, ref, n = 80) {
     dplyr::select(term, x, xnum, est, lwr, upr)
   # For the trawl-model factor, the Gear panel and its reference are trawl models.
   attr(out, "ref") <- list(depth = base$depth, geartype = if (gear_model) base$gear_model else ref$geartype,
-                           gear_model = gear_model, year = ref$year, month = ref$month)
+                           gear_model = gear_model, year = ref$year, month = ref$month,
+                           survey = base$survey, distance = base$distance)
   out
 }
 
@@ -161,7 +171,7 @@ conditional_effects <- function(fit, ref, n = 80) {
 plot_conditional_effects <- function(eff, data, base_size = 9) {
   if (!length(eff)) stop("No conditional effects to plot (conditional_effects() failed for every model).")
   # Fixed panel slots across rows, so that the same term lines up in every model
-  slots <- intersect(c("Depth (m)", "Gear", "Year", "Month"), unique(unlist(purrr::map(eff, "term"))))
+  slots <- intersect(c("Depth (m)", "Tow distance (nmi)", "Gear", "Survey", "Year", "Month"), unique(unlist(purrr::map(eff, "term"))))
   rows <- purrr::imap(eff, function(e, label) {
     r <- attr(e, "ref")
     terms <- intersect(slots, unique(e$term))
@@ -169,10 +179,11 @@ plot_conditional_effects <- function(eff, data, base_size = 9) {
       if (!tm %in% terms) return(NULL)
       d <- dplyr::filter(e, term == tm)
       ref_x <- switch(tm, `Depth (m)` = r$depth, Year = r$year, Month = r$month,
-                      Gear = d$xnum[d$x == r$geartype])
+                      Gear = d$xnum[d$x == r$geartype], Survey = d$xnum[d$x == r$survey],
+                      `Tow distance (nmi)` = r$distance)
       p <- ggplot2::ggplot(d, ggplot2::aes(xnum, est)) +
         ggplot2::geom_vline(xintercept = ref_x, colour = "grey70")
-      if (tm == "Depth (m)" || (tm == "Month" && dplyr::n_distinct(d$x) > 12)) {
+      if (tm %in% c("Depth (m)", "Tow distance (nmi)") || (tm == "Month" && dplyr::n_distinct(d$x) > 12)) {
         p <- p + ggplot2::geom_ribbon(ggplot2::aes(ymin = lwr, ymax = upr), alpha = 0.2) +
           ggplot2::geom_line()
       } else {
@@ -183,7 +194,7 @@ plot_conditional_effects <- function(eff, data, base_size = 9) {
                                    ggplot2::aes(x = depth), inherit.aes = FALSE, sides = "b",
                                    alpha = 0.1, length = ggplot2::unit(0.02, "npc"))
       }
-      if (tm == "Gear") {
+      if (tm %in% c("Gear", "Survey")) {
         # Trawl-model names are long: slanted labels, so that they do not overlap.
         p <- p + ggplot2::scale_x_continuous(breaks = d$xnum, labels = d$x,
                                              expand = ggplot2::expansion(add = 0.5)) +
@@ -196,7 +207,9 @@ plot_conditional_effects <- function(eff, data, base_size = 9) {
         ggplot2::theme_bw(base_size = base_size)
     })
     n_gear <- max(vapply(eff, function(e) sum(e$term == "Gear"), integer(1)))
-    widths <- c(`Depth (m)` = 1.3, Gear = max(0.7, 0.25 * n_gear), Year = 2, Month = 1.1)[slots]
+    n_survey <- max(vapply(eff, function(e) sum(e$term == "Survey"), integer(1)))
+    widths <- c(`Depth (m)` = 1.3, `Tow distance (nmi)` = 1.1, Gear = max(0.7, 0.25 * n_gear),
+                Survey = max(0.7, 0.25 * n_survey), Year = 2, Month = 1.1)[slots]
     heading <- cowplot::ggdraw() +
       cowplot::draw_label(label, x = 0.01, hjust = 0, size = base_size + 1)
     cowplot::plot_grid(heading,
@@ -217,6 +230,9 @@ effects_reference_text <- function(eff) {
   paste0("depth at the peak of the depth effect, ", depth_txt,
          if (has_gear && isTRUE(r$gear_model)) paste0("; trawl model ", r$geartype)
          else if (has_gear) paste0("; ", tolower(r$geartype), " trawl, the most common gear") else "",
+         if (any(purrr::map_lgl(eff, ~ "Survey" %in% .x$term))) paste0("; cruise series ", r$survey) else "",
+         if (any(purrr::map_lgl(eff, ~ "Tow distance (nmi)" %in% .x$term)))
+           paste0("; tow distance ", round(r$distance, 2), " nmi (median)") else "",
          "; year ", r$year,
          if (any(purrr::map_lgl(eff, ~ "Month" %in% .x$term))) paste0("; month ", r$month) else "")
 }
