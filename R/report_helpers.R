@@ -630,7 +630,8 @@ stage_eligible <- function(res, models = res$cv$model) {
 stage_set <- function(res, m) {
   if (!identical(res$stage, "fields")) return("All")
   sp <- res$specs[[m]]
-  if (is_spict_spec(sp)) "SPiCT" else if (is_smoothed_set_spec(sp)) "Smoothed" else "Other"
+  if (is_spict_spec(sp)) "SPiCT" else if (is_smoothed_set_spec(sp)) "Smoothed"
+  else if (all(unlist(sp$spatiotemporal) == "off")) "Null" else "Other"
 }
 
 # Candidates of the selection set `set` from which the rule selects: for Smoothed, those without
@@ -638,7 +639,28 @@ stage_set <- function(res, m) {
 stage_selectable <- function(res, models, set) {
   models <- models[vapply(models, function(m) m %in% names(res$specs) && stage_set(res, m) == set, logical(1))]
   if (set == "Smoothed") models <- models[vapply(models, function(m) is_smoothed_spec(res$specs[[m]]), logical(1))]
-  if (set == "Other") character() else models
+  if (set %in% c("Null", "Other")) character() else models
+}
+
+# Candidates no longer in the selection but present in results of earlier runs: removed before
+# the stage is reported. The random-field variants with a spatiotemporal field in one component
+# only cannot be used, because with a year factor that component would have the same spatial
+# pattern in every year (decision 2026-12-09).
+retired_candidates <- c("IID in encounter only", "IID in positive only")
+drop_retired <- function(res) {
+  if (is.null(res)) return(res)
+  out <- intersect(retired_candidates, names(res$specs))
+  if (!length(out)) return(res)
+  keep_pw <- attr(res$cv, "pointwise")
+  grp <- attr(res$cv, "group")
+  res$cv <- res$cv[!res$cv$model %in% out, ]
+  attr(res$cv, "pointwise") <- keep_pw[setdiff(names(keep_pw), out)]
+  attr(res$cv, "group") <- grp
+  res$table <- res$table[!res$table$model %in% out, ]
+  res$index <- res$index[setdiff(names(res$index), out)]
+  res$specs <- res$specs[setdiff(names(res$specs), out)]
+  res$shortlist <- setdiff(res$shortlist, out)
+  res
 }
 
 stage_best <- function(res, models) {
@@ -659,10 +681,12 @@ stage_smoothed <- function(res) {
   close[which.min(vapply(close, function(m) smooth_size_spec(res$specs[[m]]), numeric(1)))]
 }
 
-# Table of one selection stage written by R/validation/stage_lib.R: AIC for every candidate;
-# for the cross-validated candidates, the paired ELPD difference from the best candidate of the
-# same selection set and its SE, so that a candidate is within one SE of the best when
-# ΔELPD >= -SE(Δ); and the MARD of its index from the incoming model's index.
+# Table of one selection stage written by R/validation/stage_lib.R. ΔAIC and, for the
+# cross-validated candidates, ΔELPD with its paired SE are differences from the selected model
+# (in the random-field stage the selected SPiCT model), so every row has the same reference
+# (decision 2026-12-09); the column "≤ 1 SE of best" shows the selection rule, which compares
+# with the best candidate of the selection set. MARD: difference of the candidate's index from
+# the incoming model's index.
 stage_table <- function(res) {
   inc <- stage_incoming(res)
   sel <- res$carried
@@ -671,16 +695,11 @@ stage_table <- function(res) {
   set_of <- function(m) if (m %in% names(res$specs)) stage_set(res, m) else NA_character_
   cvt <- tibble::tibble(model = res$cv$model) |>
     dplyr::mutate(set = vapply(.data$model, set_of, character(1)))
-  # Each set is compared with the best of its selectable candidates; Other with the best SPiCT one.
-  cvt$ref <- vapply(cvt$set, function(g) {
-    if (is.na(g)) return(NA_character_)
-    stage_best(res, stage_selectable(res, cvt$model, if (g == "Other") "SPiCT" else g))
-  }, character(1))
   cvt <- cvt |>
-    dplyr::mutate(p = purrr::map2(.data$model, .data$ref, function(m, r) stage_pair(res, m, r)),
+    dplyr::mutate(p = purrr::map(.data$model, function(m) stage_pair(res, m, sel)),
                   d = vapply(.data$p, `[[`, numeric(1), "d"),
                   se = vapply(.data$p, `[[`, numeric(1), "se"))
-  sets <- setdiff(unique(stats::na.omit(cvt$set)), "Other")
+  sets <- setdiff(unique(stats::na.omit(cvt$set)), c("Null", "Other"))
   selectable <- unlist(lapply(sets, function(g) stage_selectable(res, cvt$model, g)))
   elig <- unlist(lapply(sets, function(g) stage_eligible(res, stage_selectable(res, cvt$model, g))))
   cvt$eligible <- ifelse(cvt$model %in% selectable, cvt$model %in% elig, NA)
@@ -691,10 +710,11 @@ stage_table <- function(res) {
   mard <- vapply(res$table$model, function(m) index_mard(res$index[[m]], res$index[[inc]]), numeric(1))
   out <- res$table |>
     dplyr::mutate(mard = mard, failed = is.na(.data$AIC),
+                  deltaAIC = .data$AIC - .data$AIC[.data$model == sel],
                   set = vapply(.data$model, set_of, character(1))) |>
     dplyr::left_join(dplyr::select(cvt, "model", "d", "se", "eligible"), by = "model") |>
     # By set (random-field stage), then best ELPD first; candidates without CV by AIC.
-    dplyr::arrange(match(.data$set, c("SPiCT", "Smoothed", "Other", "All")),
+    dplyr::arrange(match(.data$set, c("SPiCT", "Smoothed", "Null", "Other", "All")),
                    is.na(.data$d), dplyr::desc(.data$d), .data$AIC) |>
     dplyr::transmute(
       Candidate = paste0(.data$model, vapply(.data$model, role, character(1)),
@@ -704,7 +724,7 @@ stage_table <- function(res) {
       `Hessian PD` = ifelse(.data$failed, NA, .data$pdHess),
       Sanity = ifelse(.data$failed, NA, .data$sanity),
       `ΔAIC` = round(.data$deltaAIC, 1),
-      `ΔELPD` = round(.data$d, 1), `SE(Δ)` = round(.data$se, 1),
+      `ΔELPD` = round(.data$d, 1), `SE(Δ)` = ifelse(.data$model == sel, NA, round(.data$se, 1)),
       `≤ 1 SE of best` = ifelse(is.na(.data$d), NA, .data$eligible),
       `MARD (%)` = round(100 * .data$mard, 1)
     )

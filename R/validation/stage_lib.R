@@ -143,8 +143,6 @@ stage_candidates <- function(stage, s, d) {
     fields = list(
       "IID, spatial on (base)" = upd(spatial = "on", spatiotemporal = "iid"),
       "IID, no spatial field" = upd(spatial = "off", spatiotemporal = "iid"),
-      "IID in encounter only" = upd(spatial = "on", spatiotemporal = list("iid", "off")),
-      "IID in positive only" = upd(spatial = "on", spatiotemporal = list("off", "iid")),
       "IID, spatial field in encounter only" = upd(spatial = list("on", "off"), spatiotemporal = "iid"),
       "No spatiotemporal field" = upd(spatial = "on", spatiotemporal = "off"),
       "AR1 + year" = upd(spatial = "on", spatiotemporal = "ar1"),
