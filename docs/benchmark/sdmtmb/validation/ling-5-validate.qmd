@@ -443,7 +443,26 @@ if (stage_done[["fixed"]]) plot_stage_index(stage_res$fixed)
 
 ## Stage 5 — Family
 
-`r incoming_text(stage_res$family)` Its family is compared with the other delta families, the Poisson-link versions of the delta-lognormal and delta-gamma families [@thorson2018] and the Tweedie family. `r if (any(grepl("catch \\+ offset", names(stage_res$family$specs)))) "The Poisson-link families are also fitted to the catch with the logarithm of the swept area as an offset (catch + offset), in which the swept area enters the probability of catching the species too; with a logit link the two versions are the same model, so only the Poisson-link families are fitted both ways. The density of a haul with catch is its catch divided by the swept area A, so the log-likelihood of a catch + offset candidate is put on the density scale by adding log A for every haul with catch (the Jacobian of the transformation); empty hauls need no correction. The ELPD and AIC of all candidates are then comparable." else "All candidates model the same response, the swept-area density, so their likelihoods are comparable without a Jacobian correction."` All candidates are cross-validated. The Tweedie family, the simplest, is selected if it is within one SE of the best; otherwise the best family, because the delta families have the same number of parameters and parsimony cannot choose among them (@tbl-validate-family, @fig-validate-family). AIC and cross-validation can rank the families differently: AIC measures the fit to all hauls, while the ELPD can be dominated by how each family's tails handle unusually small or large catches in the held-out blocks.
+`r incoming_text(stage_res$family)` The stage compares the **family**, the distribution of the catches. A delta model splits each haul into two parts, the **encounter** (was the species caught?) and the **positive density** (how much, given that it was caught); the Tweedie family describes both in one distribution.
+
+| Family | Encounter | Positive density |
+|---|---|---|
+| Delta-lognormal | Logit link | Lognormal |
+| Delta-gamma | Logit link | Gamma |
+| Delta-lognormal, Poisson link | Poisson link [@thorson2018] | Lognormal |
+| Delta-gamma, Poisson link | Poisson link | Gamma |
+| Tweedie | One distribution for both parts (compound Poisson–gamma) | (same) |
+
+With the **Poisson link**, both parts are derived from the same two linear predictors, the number density and the mean weight, so a term that raises the number density also raises the chance of catching the species; with the logit link, the two parts have separate effects.
+
+`r if (any(grepl("catch \\+ offset", names(stage_res$family$specs)))) "The Poisson-link families are also fitted to the **catch + offset**: the catch, with the logarithm of the swept area as an offset, so that a longer tow also raises the probability of a catch. With a logit link this is the same model as the density, so only the Poisson-link families are fitted both ways. To compare the likelihoods of the two responses, the log-likelihood of a catch + offset candidate is put on the density scale by adding log A (A: swept area) for every haul with catch; empty hauls need no correction." else "All candidates model the same response, the swept-area density, so their likelihoods are comparable without a correction."`
+
+All candidates are cross-validated, and the rule is:
+
+- the **Tweedie** family, the simplest, is selected if it is within one SE of the best;
+- otherwise the **best family** by ELPD, because the delta families have the same number of parameters and parsimony cannot choose among them (@tbl-validate-family, @fig-validate-family).
+
+AIC and cross-validation can rank the families differently: AIC measures the fit to all hauls, while the ELPD can be dominated by how each family's tails handle unusually small or large catches in the held-out blocks.
 
 ```{r}
 #| label: tbl-validate-family
