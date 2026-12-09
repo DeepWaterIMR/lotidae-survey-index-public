@@ -378,37 +378,55 @@ load_block_size_distances <- function(dt, grid, dir, k = 10, block_km = NULL,
 }
 
 # Block-size figure: (a) cumulative distributions of the distance to the nearest haul of the same
-# year, for the grid cells and for the held-out hauls at some block sizes; (b) the distance
-# mismatch (Wasserstein-1) by block size, with the block size used filled.
-plot_block_size <- function(bs, block_km, show = c(10, 25, 100, 400), xmax = 300,
-                            labels = c("a", "b"), title = NULL) {
-  show <- sort(unique(c(intersect(show, bs$table$block_km), block_km)))
+# year, for the grid cells (the target) and for the held-out hauls at some block sizes; (b) the
+# distance mismatch (Wasserstein-1) by block size, with the block size used filled. `bs` is one
+# block_size_distances() result or a named list of them (one per species, drawn with different
+# line types in the same panels).
+plot_block_size <- function(bs, block_km, show = c(10, 100, 400), xmax = 300) {
+  if ("table" %in% names(bs)) bs <- list(bs)
+  sp <- names(bs) %||% rep("", length(bs))
+  sp <- stats::setNames(tools::toTitleCase(sp), sp)
+  show <- sort(unique(c(show, block_km)))
   lev <- c("Grid cells (target)", paste(show, "km blocks"))
-  long <- dplyr::bind_rows(
-    tibble::tibble(series = lev[1], km = bs$pred),
-    purrr::map_dfr(show, function(b) tibble::tibble(series = paste(b, "km blocks"), km = bs$cv[[as.character(b)]]))
-  ) |>
+  long <- purrr::imap_dfr(bs, function(b, s) {
+    shown <- intersect(show, b$table$block_km)
+    dplyr::bind_rows(
+      tibble::tibble(series = lev[1], km = b$pred),
+      purrr::map_dfr(shown, function(k) tibble::tibble(series = paste(k, "km blocks"), km = b$cv[[as.character(k)]]))
+    ) |>
+      dplyr::mutate(species = sp[[s]])
+  }) |>
     dplyr::filter(!is.na(.data$km)) |>
-    dplyr::mutate(series = factor(.data$series, lev))
-  p_ecdf <- ggplot2::ggplot(long, ggplot2::aes(.data$km, colour = .data$series, linewidth = .data$series)) +
+    dplyr::mutate(series = factor(.data$series, lev), species = factor(.data$species, unname(sp)))
+  tab <- purrr::imap_dfr(bs, function(b, s) dplyr::mutate(b$table, species = sp[[s]])) |>
+    dplyr::mutate(species = factor(.data$species, unname(sp)))
+  several <- length(bs) > 1
+  lt <- ggplot2::scale_linetype_manual(values = stats::setNames(c("solid", "22", "dotted")[seq_along(sp)], unname(sp)))
+  theme <- ggplot2::theme_bw(base_size = 9) +
+    ggplot2::theme(legend.position = "inside", legend.justification = c(1, 0),
+                   legend.background = ggplot2::element_blank(),
+                   legend.key.width = ggplot2::unit(1.6, "lines"))
+  p_ecdf <- ggplot2::ggplot(long, ggplot2::aes(.data$km, colour = .data$series, linewidth = .data$series,
+                                               linetype = .data$species)) +
     ggplot2::stat_ecdf() +
     ggplot2::coord_cartesian(xlim = c(0, xmax)) +
     ggplot2::scale_colour_manual(values = stats::setNames(c("black", scales::hue_pal()(length(show))), lev)) +
-    ggplot2::scale_linewidth_manual(values = stats::setNames(c(1.2, rep(0.5, length(show))), lev)) +
+    ggplot2::scale_linewidth_manual(values = stats::setNames(c(1, rep(0.5, length(show))), lev)) +
+    lt +
     ggplot2::labs(x = "Distance to the nearest haul of the same year (km)", y = "Cumulative proportion",
-                  colour = NULL, linewidth = NULL) +
-    ggplot2::ggtitle(title) +
-    ggplot2::theme_bw(base_size = 9) +
-    ggplot2::theme(legend.position = "inside", legend.position.inside = c(0.98, 0.02),
-                   legend.justification = c(1, 0), legend.background = ggplot2::element_blank())
-  p_w1 <- ggplot2::ggplot(bs$table, ggplot2::aes(.data$block_km, .data$w1)) +
+                  colour = NULL, linewidth = NULL, linetype = NULL) +
+    ggplot2::guides(linetype = if (several) ggplot2::guide_legend(order = 2) else "none",
+                    colour = ggplot2::guide_legend(order = 1), linewidth = ggplot2::guide_legend(order = 1)) +
+    theme + ggplot2::theme(legend.position.inside = c(0.98, 0.02), legend.box = "horizontal")
+  p_w1 <- ggplot2::ggplot(tab, ggplot2::aes(.data$block_km, .data$w1, linetype = .data$species)) +
     ggplot2::geom_line(colour = "grey40") +
     ggplot2::geom_point(ggplot2::aes(fill = .data$block_km == .env$block_km), shape = 21, size = 2) +
     ggplot2::scale_fill_manual(values = c(`TRUE` = "black", `FALSE` = "white"), guide = "none") +
-    ggplot2::labs(x = "Block size (km)", y = "Distance mismatch (km)") +
-    ggplot2::ggtitle(if (is.null(title)) NULL else " ") +
-    ggplot2::theme_bw(base_size = 9)
-  cowplot::plot_grid(p_ecdf, p_w1, labels = labels, label_size = 10, rel_widths = c(1.4, 1))
+    lt +
+    ggplot2::labs(x = "Block size (km)", y = "Distance mismatch (km)", linetype = NULL) +
+    ggplot2::guides(linetype = if (several) "legend" else "none") +
+    theme + ggplot2::theme(legend.position.inside = c(0.02, 0.98), legend.justification = c(0, 1))
+  cowplot::plot_grid(p_ecdf, p_w1, labels = c("a", "b"), label_size = 10, rel_widths = c(1.4, 1))
 }
 
 # Space-time block cross-validation folds. `X`/`Y` are in km. The region is divided into

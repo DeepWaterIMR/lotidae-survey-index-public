@@ -153,19 +153,15 @@ The block size decides how far a held-out haul is from the nearest haul that the
 
 The block size is therefore chosen by **nearest-neighbour distance matching** [kNNDM; @mila2022; @linnenbrink2024]. For each candidate size from 10 to 400 km, the folds are made as above, and the distance from each held-out haul to the nearest training haul of the same year is calculated. Its distribution is compared with the target, the distribution of the distance from each grid cell to the nearest haul of the same year. The mismatch between the two is the Wasserstein distance, the mean absolute difference between their quantiles (km); a perfect match has a mismatch of zero. One block size is used for both species, so both are shown (@fig-validate-block-size, @tbl-validate-block-size).
 
-The target has two parts. Most grid cells are close to a haul of the same year: half are within `r bs_q("ling", 0.5)` km for ling and `r bs_q("tusk", 0.5)` km for tusk. But 10 % are more than `r bs_q("ling", 0.9)` and `r bs_q("tusk", 0.9)` km away, in parts of the region that were not sampled that year. Small blocks reproduce the first part, because most held-out hauls still have a training haul a few kilometres away, but they miss the tail of distant cells. Larger blocks reach further into the tail but move the bulk of the distances away from the target. No block size reproduces both parts (@fig-validate-block-size a, c), and the mismatch weighs the two errors against each other. As a result, it is nearly flat over a wide range of small and intermediate block sizes and rises steeply for larger blocks (@fig-validate-block-size b, d). The mismatch is lowest for `r bs_best[["ling"]]` km blocks for ling and `r bs_best[["tusk"]]` km blocks for tusk, but it stays within `r 100 * bs_tol` % of the lowest from `r bs_range("ling")` for ling and from `r bs_range("tusk")` for tusk. The data therefore rule out large blocks, but they do not pick one size within the flat range.
+The target has two parts. Most grid cells are close to a haul of the same year: half are within `r bs_q("ling", 0.5)` km for ling and `r bs_q("tusk", 0.5)` km for tusk. But 10 % are more than `r bs_q("ling", 0.9)` and `r bs_q("tusk", 0.9)` km away, in parts of the region that were not sampled that year. Small blocks reproduce the first part, because most held-out hauls still have a training haul a few kilometres away, but they miss the tail of distant cells. Larger blocks reach further into the tail but move the bulk of the distances away from the target. No block size reproduces both parts (@fig-validate-block-size a), and the mismatch weighs the two errors against each other. As a result, it is nearly flat over a wide range of small and intermediate block sizes and rises steeply for larger blocks (@fig-validate-block-size b). The mismatch is lowest for `r bs_best[["ling"]]` km blocks for ling and `r bs_best[["tusk"]]` km blocks for tusk, but it stays within `r 100 * bs_tol` % of the lowest from `r bs_range("ling")` for ling and from `r bs_range("tusk")` for tusk. The data therefore rule out large blocks, but they do not pick one size within the flat range.
 
 Following the parsimony principle, the **largest block size of the flat part** is used: the largest size whose mismatch is still within `r 100 * bs_tol` % of the lowest, before the mismatch starts to rise. Among block sizes that match the prediction distances about equally well, the largest gives the strictest test of prediction away from the training hauls. Larger blocks leave fewer training hauls right next to the held-out ones, which is the main way a cross-validation score rewards models that overfit local structure [@roberts2017]; with the largest blocks of the flat part, a more complex model is selected only if it predicts better even with the least local information. The largest blocks of the flat part also reach furthest into the tail of distant grid cells, so the score reflects how well a model predicts the poorly sampled cells. This size is `r bs_max[["ling"]]` km for ling and `r bs_max[["tusk"]]` km for tusk. `r if (block_km == bs_joint) paste0("One block size is used for both species, the smaller of the two, ", block_km, " km, which is in the flat part for both.") else paste0("One block size is used for both species, ", block_km, " km; the smaller of the two sizes, which is in the flat part for both, is ", bs_joint, " km.")` With `r block_km` km blocks, the median distance from a held-out haul to the nearest training haul is `r bs_cv("ling", "median_km")` km for ling and `r bs_cv("tusk", "median_km")` km for tusk (90 % within `r bs_cv("ling", "p90_km")` and `r bs_cv("tusk", "p90_km")` km).
 
 ```{r}
 #| label: fig-validate-block-size
-#| fig-height: 6
-#| fig-cap: "Distance to the nearest haul of the same year, for the grid cells (the target) and for the held-out hauls of the cross-validation with different block sizes, for ling (a, b) and tusk (c, d). (a, c) Cumulative distributions. (b, d) Mismatch between the distances of the held-out hauls and of the grid cells (Wasserstein distance) by block size; the filled point is the block size used."
-cowplot::plot_grid(
-  plot_block_size(bs_all$ling, block_km, labels = c("a", "b"), title = "Ling"),
-  plot_block_size(bs_all$tusk, block_km, labels = c("c", "d"), title = "Tusk"),
-  ncol = 1
-)
+#| fig-height: 3.6
+#| fig-cap: "Distance to the nearest haul of the same year, for the grid cells (the target) and for the held-out hauls of the cross-validation with different block sizes; ling solid, tusk dashed. (a) Cumulative distributions. The held-out curves of the two species nearly coincide, because almost all ling hauls are also tusk hauls and the distances depend only on where the hauls are, not on the catches; the targets differ because the prediction regions differ. (b) Mismatch between the distances of the held-out hauls and of the grid cells (Wasserstein distance) by block size; the filled points are the block size used."
+plot_block_size(bs_all, block_km)
 ```
 
 ```{r}
@@ -339,8 +335,11 @@ stage_done <- purrr::map_lgl(stage_res, Negate(is.null))
 grid_res <- if (file.exists(stage_file("grid"))) readRDS(stage_file("grid")) else NULL
 incoming_text <- function(res) {
   if (is.null(res)) return("")
-  paste0("The incoming model of this stage is ", stage_incoming(res), ": ",
-         describe_spec(res$specs[[stage_incoming(res)]]), ".")
+  nm <- stage_incoming(res)
+  # Candidates named after their role ("Incoming model") need no name in the sentence.
+  named <- if (grepl("incoming", nm, ignore.case = TRUE)) "" else paste0(" (", nm, ")")
+  paste0("The stage starts from the model selected in the previous stage", named, ": ",
+         describe_spec(res$specs[[nm]]), ".")
 }
 ```
 
@@ -386,7 +385,31 @@ if (stage_done[["geometry"]]) plot_stage_index(stage_res$geometry)
 
 ## Stage 4 — Fixed effects
 
-`r incoming_text(stage_res$fixed)` The stage compares it with a **full model**, which holds every term that could change catchability or the trend, and with the full model minus each of its terms in turn; the year factor stays in every candidate because the SPiCT index needs it. The full model has a cruise-series factor (`fsurvey`), a difference in catchability between the survey series: the mix of series changes over the years (BSS ends in 2002, EcoS starts in 2003), and an unmodelled catchability difference would then bend the trend. It is predicted for the coastal survey (`REFERENCE_SURVEY`). Gear type is not in the full model, because it is nested in the cruise series: every series except Other used one gear type, so a gear effect beside the series would be estimated from the Other hauls alone. Instead, gear type and a factor of the trawl model (`fgear`: the Campelen shrimp trawl with rockhopper or bobbins ground gear, the Alfredo and Konsumtrål 60 cod trawls, and other trawls) are tried in place of the cruise series. Month covaries with the series less closely, because the coastal and winter surveys each span several months, so it stays in the full model (`r if (month_term(cfg) == "factor") "as a factor, and as a smooth as the alternative" else "as a smooth, and as a factor as the alternative"`). The full model also has a smooth of tow distance on top of the swept area, $s(\mathrm{distance})$, which tests whether the catch grows in proportion to the tow length, as the swept area assumes (see the tow-length sensitivity of the final report); it is predicted for the tow of median length, so it moves only the level of the index. A smooth can collapse to a straight line, so the simpler form, a term linear in log distance (catch proportional to a power of the tow length), is also tried. The depth smooth is also replaced by a quadratic in depth in both components, because a depth smooth can collapse to a straight line (as in the first fits of the ling fishable model); sdmTMB needs the same smooth terms in both components of a delta model, so the simpler form cannot be tried in one component alone. The incoming and the full model are always cross-validated, together with the three other candidates with the lowest AIC. The selected model is the simplest within one paired SE of the best cross-validated one, where a smooth counts more than a quadratic and the cruise-series and trawl-model factors more than gear type (@tbl-validate-fixed, @fig-validate-fixed).
+`r incoming_text(stage_res$fixed)` It is compared with a **full model**, which holds every term that could change catchability or the trend, and with simpler or alternative versions of it. For each component $j$ (encounter and positive density) of haul $i$ at location $s$ in year $t$, the full model is
+
+$$
+\eta_{j,i} = \beta_{j,t} + \lambda_{j,\mathrm{series}(i)} + m_j(\mathrm{month}_i) + g_j(\mathrm{distance}_i) + f_j(\mathrm{depth}_i) + \omega_j(s) + \epsilon_{j,t}(s),
+$$
+
+where $\beta_{j,t}$ is the year factor (`fyear`), $\omega_j$ and $\epsilon_{j,t}$ are the random fields of the incoming model, and the other terms are:
+
+- **Cruise series**, $\lambda$ (`fsurvey`): a catchability difference between the survey series. The mix of series changes over the years (BSS ends in 2002, EcoS starts in 2003), so an unmodelled difference would bend the trend. The index is predicted for the coastal survey (`REFERENCE_SURVEY`).
+- **Month**, $m$: `r if (month_term(cfg) == "factor") "a factor of month (fmonth)" else "a penalised smooth of month, s(month)"`. The coastal and winter surveys each span several months, so month is not nested in the series.
+- **Tow distance**, $g$ (`s(distance)`): a penalised smooth on top of the swept area. It tests whether the catch grows in proportion to the tow length, as the swept area assumes. The index is predicted for the tow of median length, so the term moves only its level.
+- **Depth**, $f$ (`s(depth)`): a penalised smooth.
+
+The year factor is in every candidate, because the SPiCT index needs it. Gear type is not in the full model, because it is nested in the cruise series: every series except Other used one gear type, so a gear effect beside the series would be estimated from the Other hauls alone. The other candidates change one part of the full model:
+
+| Candidate | Change from the full model | Question |
+|---|---|---|
+| Drop one term (four candidates) | `fsurvey`, month, `s(distance)` or `s(depth)` left out | Is the term needed? |
+| Gear type instead of cruise series | `geartype` replaces `fsurvey` | Is catchability better described by gear than by series? |
+| Trawl model instead of cruise series | `fgear` replaces `fsurvey`: Campelen shrimp trawl with rockhopper or bobbins ground gear, Alfredo and Konsumtrål 60 cod trawls, other trawls | As above, with a finer gear classification |
+| `r if (month_term(cfg) == "factor") "Smooth of month instead of the factor" else "Month as a factor instead of the smooth"` | Other form of the month term | Does the form of the month effect matter? |
+| Linear log distance | `log(distance)` instead of `s(distance)` | Is the catch proportional to a power of the tow length? |
+| Quadratic depth | depth and depth² instead of `s(depth)`, in both components | Is the simpler depth form enough? |
+
+The simpler forms of distance and depth are tried because a smooth can collapse to a straight line (as in the first fits of the ling fishable model); sdmTMB needs the same smooth terms in both components of a delta model, so the quadratic cannot be tried in one component alone. The incoming and the full model are always cross-validated, together with the three other candidates with the lowest AIC. The selected model is the simplest within one paired SE of the best cross-validated one, where a smooth counts more than a quadratic and the cruise-series and trawl-model factors more than gear type (@tbl-validate-fixed, @fig-validate-fixed).
 
 ```{r}
 #| label: tbl-validate-fixed
