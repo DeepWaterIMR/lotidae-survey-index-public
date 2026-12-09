@@ -114,7 +114,8 @@ if (have_results) {
   tot <- dplyr::filter(index_tab, model == spict[1])
   last5 <- mean(tot$est[tot$year > max(tot$year) - 5]) / mean(tot$est)
   cv_med <- index_tab |> dplyr::summarise(cv = stats::median(cv), .by = "model")
-  all_ok <- vapply(post, function(p) isTRUE(p$all_ok), logical(1))
+  # As in the report: a collapsed smooth (a straight line) counts as passing.
+  all_ok <- vapply(post, function(p) isTRUE(p$all_ok) || sanity_collapsed_smooth(p$sanity, p$ran_pars), logical(1))
   fishable_no_year <- isTRUE(post[["Fishable biomass (IID)"]]$year_factor_failed)
   fish <- dplyr::filter(index_tab, model == spict[2])
   fish_above <- fish$year[fish$est > tot$est[match(fish$year, tot$year)]]
