@@ -119,12 +119,11 @@ chg_prev <- sensitivity_change(prev_cmp)
 fmt_terms <- function(f) sub("^value ~ 0 \\+ ", "", f)
 
 # All sensitivity refits of the report (document 6 table), the tow-length tests highlighted
-tow_tests <- c(sens_ds$label, sens_md$label)
+tow_tests <- c(sens_ds$label, sens_md$label, sens_pw$label, sens_sl$label)
 sens_tab <- doc_table_shape("report", "tbl-report-sens") |>
   dplyr::transmute(change = Change, shape = num(`Shape difference`) / 100, sanity = Sanity) |>
   dplyr::mutate(tow = change %in% tow_tests)
 if (!all(tow_tests %in% sens_tab$change)) stop("The report table lacks the tow-length refits; rerender the report.")
-sens_tab <- dplyr::bind_rows(sens_tab, tibble::tibble(change = sens_pw$label, shape = chg_pw$shape_diff, sanity = NA_character_, tow = TRUE))
 other_range <- range(sens_tab$shape[!sens_tab$tow])
 
 # Tusk, for the conclusion: the same two refits
@@ -208,15 +207,15 @@ fig_catch <- ggplot2::ggplot(dplyr::filter(catch_eff, distance <= dist_hi), ggpl
 fig_catch <- save_fig(fig_catch, "expected-catch", 14.5, 6.4)
 
 tow_names <- c(setNames("Offset, no s(distance)", sens_ds$label), setNames("Offset, hauls \u2265 0.5 nmi", sens_md$label),
-               setNames("No distance offset, log(distance) term", sens_pw$label))
+               setNames("No distance offset, log(distance) term", sens_pw$label), setNames("No distance offset, s(log distance)", sens_sl$label))
 relabel <- function(x) { x$label <- tow_names[[x$label]]; x }
 sens_tab$change <- dplyr::recode(sens_tab$change, !!!as.list(tow_names))
 other_terms <- setdiff(trimws(strsplit(fmt_terms(final_formula), "+", fixed = TRUE)[[1]]), "s(distance)")
 tow_models <- tibble::tibble(
   Model = c("Final model", unname(tow_names)),
-  Offset = c("log(width \u00d7 distance)", "log(width \u00d7 distance)", "log(width \u00d7 distance)", "log(width \u00d7 median distance)"),
-  `Distance as fixed effect` = c("s(distance)", "\u2013", "s(distance)", "log(distance): catch \u221d distance^b^"),
-  `Tows (nmi)` = c(paste0("\u2265\u00a0", dist_range[1]), paste0("\u2265\u00a0", dist_range[1]), "\u2265\u00a00.5", paste0("\u2265\u00a0", dist_range[1])))
+  Offset = c(rep("log(width \u00d7 distance)", 3), rep("log(width \u00d7 median distance)", 2)),
+  `Distance as fixed effect` = c("s(distance)", "\u2013", "s(distance)", "log(distance): catch \u221d distance^b^", "s(log(distance))"),
+  `Tows (nmi)` = c(paste0("\u2265\u00a0", dist_range[1]), paste0("\u2265\u00a0", dist_range[1]), "\u2265\u00a00.5", rep(paste0("\u2265\u00a0", dist_range[1]), 2)))
 fig_refits <- plot_sensitivity_refits(lapply(list(sens_ds, sens_md, sens_pw), relabel), ncol = 3, base_size = base_size) +
   deck_theme(base_size) +
   ggplot2::scale_x_continuous(breaks = seq(1990, 2030, 10)) +
@@ -453,7 +452,7 @@ Final model ×`r sprintf("%.1f", dbl["lwr"])`–`r sprintf("%.1f", dbl["upr"])` 
 knitr::kable(tow_models)
 ```
 
-All four: `r paste(other_terms, collapse = ", ")`; same family, random fields and mesh. width × distance is the swept area.
+All five: `r paste(other_terms, collapse = ", ")`; same family, random fields and mesh. width × distance is the swept area.
 
 ### Refitted indices
 

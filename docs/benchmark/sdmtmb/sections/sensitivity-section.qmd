@@ -1,12 +1,13 @@
 <!-- Included by the species reports (<sp>-6-report.qmd). Sensitivity refits of the total and fishable
 biomass (IID) indices: data subsets, response with a swept-area offset, cod-trawl width, fishable threshold,
-survey-specific dispersion, smooth of tow distance, 0.5 nmi distance limit. -->
+survey-specific dispersion, smooth of tow distance, 0.5 nmi distance limit, tow distance as a fixed effect
+instead of in the offset (catch models only). -->
 
 ## Sensitivity analyses {#sec-sens}
 
 ```{r sens}
 sens_variants <- c("coastal-sq2", "major-series", "offset", "gear-width-door", "fishable-threshold", "survey-dispersion",
-                  "distance-smooth", "min-distance-0.5")
+                  "distance-smooth", "min-distance-0.5", "no-offset-power", "no-offset-smooth")
 sens <- purrr::compact(stats::setNames(lapply(sens_variants, function(v) read_report_cache(ctx, paste0("sens-", v))), sens_variants))
 sens_tab <- purrr::imap_dfr(sens, function(x, v) dplyr::mutate(sensitivity_change(x), variant = v, label = x$label %||% "Without CoastalS sample-quality 2",
                                                                product = x$product %||% total, removed = x$removed, all_ok = x$all_ok))
@@ -34,6 +35,7 @@ The model choices and the data selection were tested by refitting a model with o
 - **Fishable threshold.** The fishable biomass index with the threshold of the 50 %-of-mode rule (`r cfg$SENSITIVITY_OVER_CM` cm instead of `r cfg$OVER_CM` cm; `r background_link`), the fishable share of each haul recomputed from the length data.
 - **Survey-specific dispersion.** The final model has one dispersion parameter for the positive catches of all survey series; the refit gives each series its own (sdmTMB `dispformula = ~ fsurvey`), in case the series differ in how variable their catches are (@tbl-report-resid-series).
 - **Smooth of tow distance.** Dividing the catch by the swept area, or using it as an offset, assumes that the catch grows in proportion to the tow length: at the same density, a 30-minute tow catches twice as much as a 15-minute tow. The surveys mix tows of about 15 and 30 minutes in proportions that change between years (`r data_link`), so a catch that does not grow in proportion to the tow length (fish herded ahead of the trawl, or a saturating trawl) could move the trend. The test compares the model with and without a penalised smooth of the tow distance, `s(distance)`, in both model components on top of the offset: the refit adds the smooth, or drops it when the model selection already put it in the final model. The smooth picks up any effect of distance that the offset leaves, and collapses to a straight line, or to no effect, when the data do not support more. Tow distance stands for tow length rather than duration, because the swept area is built from it, it is never missing, and the tow speed varies little (the logarithms of distance and duration correlate at r = `r sprintf("%.2f", stats::cor(log(dt$distance), log(dt$duration_min), use = "complete.obs"))`). The index is predicted for a tow of median length.
+`r if (!is.null(sens[["no-offset-power"]]) || !is.null(sens[["no-offset-smooth"]])) "- **Distance as a fixed effect, not in the offset.** Two catch models in which the offset keeps only the trawl width, log(width × median tow distance), and tow distance enters only as a fixed effect in both components (replacing any smooth of distance): log(distance), so that the expected catch grows as distance^b^ and the data estimate b (b = 1 is the swept-area offset), and a smooth of log(distance), which can take any shape and is shrunk towards that power law. The constant median distance in the offset keeps the predicted index a density; it is absorbed by the year factor and does not change the fit." else ""`
 - **Tow distance at least 0.5 nmi.** The lower limit of the tow-distance filter raised from 0.3 to 0.5 nmi (`r selection_link`), which leaves out the shortest tows, the most sensitive to errors in the recorded distance.
 
 ```{r sens-tow}
@@ -46,6 +48,13 @@ smooth_txt <- function(sm) paste0(sm$component, " component ", sprintf("%.2f", s
 eff_ds <- sens_ds$effect
 aic_ds <- if (!is.null(sens_ds$aic_smooth)) sens_ds$aic_smooth else sens_ds$delta_aic
 ds_in_final <- isTRUE(sens_ds$smooth_in_final)
+sens_pw <- sens[["no-offset-power"]]
+sens_sl <- sens[["no-offset-smooth"]]
+pw_txt <- function(comp) {
+  x <- sens_pw$power[sens_pw$power$component == comp, ]
+  paste0(sprintf("%.2f", x$estimate), " (95 % CI ", sprintf("%.2f", x$conf.low), " to ", sprintf("%.2f", x$conf.high), ")")
+}
+pw_catch <- if (!is.null(sens_pw$power)) sens_pw$power[sens_pw$power$component == "catch", ]
 ```
 
 `r if (!is.null(sens_ds$smooth)) paste0(if (ds_in_final) "The final model contains the smooth of tow distance (selected in the model selection). " else "", "The AIC of the model with the smooth minus the model without it is ", sprintf("%.1f", aic_ds), " (", aic_word(aic_ds), "). The linear part of the smooth (on the link scale, for the scaled basis of the smooth, so its sign and CI matter rather than its size) is, for the ", list_values(smooth_txt(sens_ds$smooth)), "; a linear part near zero with a wiggly SD near zero means that the offset accounts for tow length. Relative to a tow of median length (", sprintf("%.2f", stats::median(dt$distance)), " nmi), the predicted density ranges from ", sprintf("%.2f", min(eff_ds$rel)), " to ", sprintf("%.2f", max(eff_ds$rel)), " times along the observed distances (@fig-report-distance-effect), and the shape difference is ", pct(sens_of("distance-smooth", "shape_diff")), if (ds_in_final) " between the indices with and without the smooth" else "", if (!isTRUE(sens_ds$all_ok)) " (the refit converged but does not pass all sanity checks)" else "", ".") else ""` `r if (!is.null(sens_md)) paste0("Raising the lower distance limit to 0.5 nmi removes ", n_fmt(sens_md$removed), " hauls (", n_fmt(sens_md$removed_positive), " with ", sp_lc, ") and gives a shape difference of ", pct(sens_of("min-distance-0.5", "shape_diff")), if (!isTRUE(sens_md$all_ok)) " (the refit converged but does not pass all sanity checks)" else "", ".") else ""`
@@ -72,6 +81,8 @@ ggplot2::ggplot(eff_long, ggplot2::aes(distance, rel)) +
   ggplot2::labs(x = "Tow distance (nmi)", y = "Relative to the median tow") +
   ggplot2::theme_bw(base_size = 9)
 ```
+
+`r if (!is.null(pw_catch)) paste0("Without distance in the offset, the exponent of tow distance is b = ", pw_txt("catch"), ", the sum of the exponents of the encounter, ", pw_txt("encounter"), ", and of the positive catch, ", pw_txt("positive"), ": doubling a tow raises the expected catch ×", sprintf("%.2f", 2^pw_catch$estimate), " (", sprintf("%.2f", 2^pw_catch$conf.low), "–", sprintf("%.2f", 2^pw_catch$conf.high), ") instead of ×2. ", if (pw_catch$conf.high < 1) "The catch therefore grows less than in proportion to the tow length, mainly because a longer tow raises the chance of an encounter less than proportionally. " else if (pw_catch$conf.low > 1) "The catch therefore grows more than in proportion to the tow length. " else "Proportional catch (b = 1) is within the confidence interval. ", "The AIC of this model minus the final model (same catch response) is ", sprintf("%.1f", sens_pw$delta_aic), " (", aic_word(sens_pw$delta_aic), ")", if (!is.null(sens_sl$delta_aic)) paste0(", and with a smooth of log(distance) ", sprintf("%.1f", sens_sl$delta_aic), " (", aic_word(sens_sl$delta_aic), ")") else "", ".") else ""`
 
 `r if (!is.null(disp_big) && nrow(disp_big)) paste0("With survey-specific dispersion the AIC changes by ", sprintf("%.1f", sens_disp$delta_aic), " (", if (sens_disp$delta_aic < -2) "better" else if (sens_disp$delta_aic > 2) "worse" else "no clear difference", "). The coefficient of variation of a positive catch implied by the dispersion ranges from ", sprintf("%.2f", min(disp_big$cv)), " (", disp_big$series[which.min(disp_big$cv)], ") to ", sprintf("%.2f", max(disp_big$cv)), " (", disp_big$series[which.max(disp_big$cv)], ") in the series with at least 30 hauls with ", sp_lc, ", and the shape difference is ", pct(sens_of("survey-dispersion", "shape_diff")), if (!isTRUE(sens_disp$all_ok)) "; the refit does not pass all sanity checks" else "", ". ", if (sens_of("survey-dispersion", "shape_diff") < 0.05) "The final model keeps one dispersion parameter: like the model selection, it prefers the simpler model, and survey-specific dispersion adds a parameter per series without changing the shape of the index." else "The shape of the index depends on the dispersion structure, so survey-specific dispersion should be considered for the final model.") else ""`
 
