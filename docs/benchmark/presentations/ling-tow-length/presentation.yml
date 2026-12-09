@@ -7,7 +7,7 @@ project:
   ai_model: "Claude Opus 5.5"
   meeting: "WKBMSYSPiCT5 data meeting"
   date: "2026-12-09"
-  story: "Tow speed is stable and the swept-area offset accounts for most of the tow-length effect; what remains changes the ling index trend less than other data choices."
+  story: "Tow speed is stable and the swept-area offset accounts for most of the tow-length effect; the small remainder is now modelled with a smooth of tow distance, which the model selection kept, and the size of ling shows no trend."
 
 data:
   adapter: "project-script"

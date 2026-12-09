@@ -90,6 +90,24 @@ sm_pos <- dplyr::filter(sens_ds$smooth, component == "positive")
 eff <- sens_ds$effect
 eff_at <- function(d, col = "rel") eff[[col]][which.min(abs(eff$distance - d))]
 dist_med <- stats::median(rep_ctx$dt$distance)
+# Since the kNNDM model selection (Dec 2026) s(distance) may be in the final model; the report's
+# tow-distance test then drops it, and aic_smooth is the AIC with minus without the smooth.
+ds_in_final <- isTRUE(sens_ds$smooth_in_final)
+aic_ds <- sens_ds$aic_smooth %||% sens_ds$delta_aic
+final_formula <- rep_post(sens_ds$product)$formula
+if (ds_in_final != grepl("s(distance)", final_formula, fixed = TRUE)) stop("The tow-distance test does not match the final model; rerun the report sensitivity.")
+
+# Previous final model (before the kNNDM selection), kept by the pipeline as report-before-sync-*
+prev_dirs <- sort(list.files(file.path(deck_root, "data", "output", "ling"), "^report-before-sync-", full.names = TRUE), decreasing = TRUE)
+prev_post <- NULL
+for (d in prev_dirs) {
+  f <- file.path(d, "post-total-iid.rds")
+  if (file.exists(f) && !identical(readRDS(f)$formula, final_formula)) { prev_post <- readRDS(f); break }
+}
+if (is.null(prev_post)) stop("No cached previous final model (report-before-sync-*/post-total-iid.rds) with another formula.")
+prev_cmp <- list(label = "Previous final model", index = prev_post$index, full = rep_post(sens_ds$product)$index)
+chg_prev <- sensitivity_change(prev_cmp)
+fmt_terms <- function(f) sub("^value ~ 0 \\+ ", "", f)
 
 # All sensitivity refits of the report (document 6 table), the tow-length tests highlighted
 tow_tests <- c(sens_ds$label, sens_md$label)
@@ -157,6 +175,13 @@ fig_refits <- plot_sensitivity_refits(list(sens_ds, sens_md), ncol = 2, base_siz
   ggplot2::scale_x_continuous(breaks = seq(1990, 2030, 10)) +
   ggplot2::theme(legend.position = "bottom")
 fig_refits <- save_fig(fig_refits, "tow-refits", 14.5, 6)
+
+fig_prev <- plot_sensitivity_refits(list(prev_cmp), ncol = 1, base_size = base_size) +
+  deck_theme(base_size) +
+  ggplot2::scale_colour_manual(values = c("All data" = "black", "Refit" = orange), labels = c("All data" = "New final model", "Refit" = "Previous final model"),
+                               aesthetics = c("colour", "fill")) +
+  ggplot2::theme(legend.position = "bottom", strip.text = ggplot2::element_blank())
+fig_prev <- save_fig(fig_prev, "previous-final", 14.5, 6)
 
 fig_shape <- ggplot2::ggplot(sens_tab, ggplot2::aes(shape, stats::reorder(change, shape), fill = tow)) +
   ggplot2::geom_col(width = 0.7) +
@@ -325,7 +350,7 @@ Catch with log swept area from tow distance: catch ∝ distance
 Test 1
 :::
 
-Add a smooth of tow distance: what is left after the offset
+`r if (ds_in_final) "Smooth of tow distance in the model selection: kept" else "Add a smooth of tow distance: what is left after the offset"`
 :::
 
 ::: {.flow-step}
@@ -339,23 +364,23 @@ Remove tows shorter than 0.5 nmi and refit
 ::::
 
 ::: {.takeaway}
-Compare the shape of each refit's index with the final model · distance, not duration (log r = `r sprintf("%.2f", r_dist_dur)`)
+Compare the shape of the indices with and without each change · distance, not duration (log r = `r sprintf("%.2f", r_dist_dur)`)
 :::
 
 ::: {.notes}
-**1:00.** The final model assumes, through the offset, that the catch grows in proportion to the towed distance. Test 1 adds a penalised smooth of tow distance (mgcv basis) to both model components, so any departure from proportionality is estimated, with a linear and a wiggly part; the index is then predicted at the median tow distance (`r sprintf("%.1f", dist_med)` nmi). Test 2 is the reviewers' filter: tows of `r dist_range[1]`–0.5 nmi are removed. Duration is not used because the swept area comes from the distance, the duration is missing for the speed-flagged hauls, and the two carry the same information. Both refits use the final model otherwise and are compared by the shape difference: the typical difference between the two indices after rescaling them to the same mean (geometric mean absolute deviation of the yearly log ratio from its mean). The level is left out because SPiCT estimates the catchability; only the relative changes between years matter.
+**1:00.** The offset assumes that the catch grows in proportion to the towed distance. Test 1 is a penalised smooth of tow distance (mgcv basis) in both model components, so any departure from proportionality is estimated, with a linear and a wiggly part; the index is predicted at the median tow distance (`r sprintf("%.1f", dist_med)` nmi). `r if (ds_in_final) paste0("After the first version of these slides the smooth was added to the candidates of the model selection (fixed-effect stage, with spatially blocked cross-validation in 100 km blocks chosen by kNNDM), and the selection kept it: the final ling model is now ", fmt_terms(final_formula), ". Test 1 is therefore a refit without the smooth.") else ""` Test 2 is the reviewers' filter: tows of `r dist_range[1]`–0.5 nmi are removed. Duration is not used because the swept area comes from the distance, the duration is missing for the speed-flagged hauls, and the two carry the same information. Both tests change only that one thing and are compared by the shape difference: the typical difference between the two indices after rescaling them to the same mean (geometric mean absolute deviation of the yearly log ratio from its mean). The level is left out because SPiCT estimates the catchability; only the relative changes between years matter.
 :::
 
-## `r if (sm_enc$conf.high < 0) "Long tows encounter ling less often than the offset assumes" else "The offset accounts for tow length in the encounter of ling"` {#distance-effect .full-figure}
+## `r if (eff_at(2.5, "upr1") < 1) "Long tows encounter ling less often than the offset assumes" else "The offset accounts for tow length in the encounter of ling"` {#distance-effect .full-figure}
 
 ![](`r fig_effect`){width="100%" fig-alt="Effect of tow distance on predicted ling density relative to a median tow, for the combined density, the encounter and the positive catch, with 95 percent confidence intervals."}
 
 ::: {.takeaway}
-AIC `r sprintf("%.1f", sens_ds$delta_aic)` with the smooth · a flat line at 1 = catch proportional to tow length
+AIC `r sprintf("%.1f", aic_ds)` with the smooth`r if (ds_in_final) " (now in the final model)" else ""` · flat line at 1 = catch ∝ tow length
 :::
 
 ::: {.notes}
-**1:30.** Density predicted by the refit with the distance smooth, relative to a tow of median length (`r sprintf("%.1f", dist_med)` nmi), on a log scale; bands: 95 % confidence intervals of the distance effect alone (draws from the joint precision); ticks: tows with ling. Encounter: linear part `r sprintf("%.2f", sm_enc$estimate)` (95 % CI `r sprintf("%.2f", sm_enc$conf.low)` to `r sprintf("%.2f", sm_enc$conf.high)`; on the scaled basis of the smooth, so its sign and CI matter, not its size), wiggly SD `r sprintf("%.2f", sm_enc$smooth_sd)`: long tows encounter ling less often than proportional scaling predicts. Positive catch: wiggly SD `r sprintf("%.2f", sm_pos$smooth_sd)`, flat over most tows and rising only where tows are few. Combined: `r sprintf("%.2f", eff$rel[1])` at `r sprintf("%.1f", eff$distance[1])` nmi and `r sprintf("%.2f", eff_at(2.5))` at 2.5 nmi. The AIC prefers the smooth, so some tow-length effect remains after the offset; the next slide shows what it does to the index.
+**1:30.** Density predicted by the `r if (ds_in_final) "final model, which contains the distance smooth," else "refit with the distance smooth"`, relative to a tow of median length (`r sprintf("%.1f", dist_med)` nmi), on a log scale; bands: 95 % confidence intervals of the distance effect alone (draws from the joint precision); ticks: tows with ling. Encounter: linear part `r sprintf("%.2f", sm_enc$estimate)` (95 % CI `r sprintf("%.2f", sm_enc$conf.low)` to `r sprintf("%.2f", sm_enc$conf.high)`; on the scaled basis of the smooth, so only whether the CI excludes zero matters, not the sign or size; the direction is read from the curve), wiggly SD `r sprintf("%.2f", sm_enc$smooth_sd)`: the encounter at a 2.5 nmi tow is `r sprintf("%.2f", eff_at(2.5, "rel1"))` (95 % CI `r sprintf("%.2f", eff_at(2.5, "lwr1"))`–`r sprintf("%.2f", eff_at(2.5, "upr1"))`) of a median tow, so long tows encounter ling less often than proportional scaling predicts. Positive catch: wiggly SD `r sprintf("%.2f", sm_pos$smooth_sd)`, flat over most tows and rising only where tows are few. Combined: `r sprintf("%.2f", eff$rel[1])` at `r sprintf("%.1f", eff$distance[1])` nmi and `r sprintf("%.2f", eff_at(2.5))` at 2.5 nmi. `r if (aic_ds < -2) "The AIC prefers the smooth, so some tow-length effect remains after the offset" else "The AIC does not clearly prefer the smooth"``r if (ds_in_final) ", and the cross-validated model selection kept it" else ""`; the next slide shows what it does to the index.
 :::
 
 ## The tow-length refits differ in shape from the index by `r if (max(tow_range) < 5) "only " else ""``r paste(unique(tow_range), collapse = "\u2013")` % {#shape .figure-tabs}
@@ -368,14 +393,18 @@ AIC `r sprintf("%.1f", sens_ds$delta_aic)` with the smooth · a flat line at 1 =
 ### Shape difference of all refits
 
 ![](`r fig_shape`){height="600px" fig-alt="Shape difference of the ling index for all sensitivity refits, the two tow-length tests highlighted."}
+
+### New against previous final model
+
+![](`r fig_prev`){height="600px" fig-alt="Ling index of the new final model against the previous final model, each divided by its mean."}
 :::
 
 ::: {.takeaway}
-Shape difference · smooth of distance: `r fmt_pct1(chg_ds$shape_diff)` · ≥ 0.5 nmi: `r fmt_pct1(chg_md$shape_diff)` (`r n_fmt(sens_md$removed)` hauls removed, `r n_fmt(sens_md$removed_positive)` with ling)
+Shape difference · `r if (ds_in_final) "without" else "with"` s(distance): `r fmt_pct1(chg_ds$shape_diff)` · ≥ 0.5 nmi: `r fmt_pct1(chg_md$shape_diff)` (`r n_fmt(sens_md$removed)` hauls, `r n_fmt(sens_md$removed_positive)` with ling)
 :::
 
 ::: {.notes}
-**1:30.** Refitted indices (orange) against the final-model index (black), each divided by its mean; bands: 95 % confidence intervals, which overlap in all years. The shape difference with the smooth of distance is `r fmt_pct1(chg_ds$shape_diff)`, largest in `r chg_ds$year_max`; the years around the winter survey's move to 15-minute tows in 2011 are slightly lower. The 0.5 nmi limit removes `r n_fmt(sens_md$removed)` hauls, only `r n_fmt(sens_md$removed_positive)` of them with ling, and gives a shape difference of `r fmt_pct1(chg_md$shape_diff)`, largest in `r chg_md$year_max`. The other sensitivity refits of the report give shape differences of `r fmt_pct1(other_range[1])`–`r fmt_pct1(other_range[2])`. A shape difference below about 5 % is small against the standard error of the annual index.
+**1:30.** Refitted indices (orange) against the final-model index (black), each divided by its mean; bands: 95 % confidence intervals. The shape difference between the indices with and without the smooth of distance is `r fmt_pct1(chg_ds$shape_diff)`, largest in `r chg_ds$year_max`. The 0.5 nmi limit removes `r n_fmt(sens_md$removed)` hauls, only `r n_fmt(sens_md$removed_positive)` of them with ling, and gives a shape difference of `r fmt_pct1(chg_md$shape_diff)`, largest in `r chg_md$year_max`. The other sensitivity refits of the report give shape differences of `r fmt_pct1(other_range[1])`–`r fmt_pct1(other_range[2])`. A shape difference below about 5 % is small against the standard error of the annual index. New against previous final model: the new final model (`r fmt_terms(final_formula)`) against the previous one (`r fmt_terms(prev_post$formula)`), which differ in the distance smooth and in the survey (cruise-series) effect, both selected by the cross-validated model selection; shape difference `r fmt_pct1(chg_prev$shape_diff)`, largest in `r chg_prev$year_max`.
 :::
 
 ## Since `r size_from`, `r fmt_range(fish_recent$share)` of the measured ling are of fishable size {#size-dist .full-figure}
@@ -402,7 +431,7 @@ Shape difference · smooth of distance: `r fmt_pct1(chg_ds$shape_diff)` · ≥ 0
 **1:00.** Relative condition: the year effects of log(weight) = a + b log(length) + year, fitted to all weighed ling after removing the length–weight outliers, centred and back-transformed, so 1 is the average weight at a given length. Bars: 95 % intervals from a bootstrap of hauls within years. Open symbols: fewer than 20 weighed fish (`r paste(thin_years, collapse = ", ")`); the range in the title uses the other years. Common exponent b = `r sprintf("%.2f", attr(cond, "b"))`; Fulton's K is not used because b differs from 3. `r if (length(no_weight_years)) paste0("No weights were recorded in ", paste(no_weight_years, collapse = ", "), ".") else ""`
 :::
 
-## The `r dist_range[1]` nmi limit stays; s(distance) enters the model selection {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
+## The `r dist_range[1]` nmi limit stays; `r if (ds_in_final) "s(distance) is now in the final model" else "s(distance) enters the model selection"` {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
 
 :::: {.conclusion-cards-grid}
 ::: {.conclusion-card}
@@ -418,7 +447,7 @@ Speed `r speed_q[1]`–`r speed_q[2]` knots; short coastal tows mostly until `r 
 Tow length
 :::
 
-A small effect remains after the offset; shape difference `r fmt_pct1(chg_ds$shape_diff)`
+A small effect remains after the offset (shape difference `r fmt_pct1(chg_ds$shape_diff)`)`r if (ds_in_final) "; kept by the selection" else ""`
 :::
 
 ::: {.conclusion-card}
@@ -431,10 +460,10 @@ Shape difference `r fmt_pct1(chg_md$shape_diff)`; `r dist_range[1]` nmi kept
 
 ::: {.conclusion-card}
 ::: {.card-title}
-Next
+`r if (ds_in_final) "Final model" else "Next"`
 :::
 
-s(distance) is a candidate in the selection rerun; tusk shape differences `r fmt_pct1(tusk_ds)` and `r fmt_pct1(tusk_md)`
+`r if (ds_in_final) paste0("Survey effect and s(distance) added; index shape ", fmt_pct1(chg_prev$shape_diff), " from the previous model") else paste0("s(distance) is a candidate in the selection rerun; tusk shape differences ", fmt_pct1(tusk_ds), " and ", fmt_pct1(tusk_md))`
 :::
 
 ::: {.conclusion-card}
@@ -455,5 +484,5 @@ The slides were made with [Quarto](https://quarto.org/) using [wise-presentation
 :::
 
 ::: {.notes}
-**1:00.** Tow speed is stable, so tow distance and duration carry the same information, and the swept-area offset already scales the catch by the distance. A small departure from proportionality remains (long tows encounter ling less often than expected), but the distance smooth and the 0.5 nmi limit give shape differences of only `r fmt_pct1(chg_ds$shape_diff)` and `r fmt_pct1(chg_md$shape_diff)`, so the `r dist_range[1]` nmi limit is kept, which also keeps `r n_fmt(sens_md$removed)` hauls. To keep the selection consistent, the fixed-effect stage of the model selection now starts from a full model that includes the distance smooth (with a linear log-distance alternative); the selection is being rerun and will pick the smooth or drop it by cross-validation. For tusk the same tests give shape differences of `r fmt_pct1(tusk_ds)` (distance smooth) and `r fmt_pct1(tusk_md)` (0.5 nmi limit; refits converge but do not pass all sanity checks, as most tusk sensitivity refits). Ling size: mean length `r fmt_range(ml_recent$mean, fmt_cm)` since `r size_from` (trend `r sprintf('%+.1f', ml_slope)` cm per decade, from few fish) and weight at length within `r fmt_pct(cond_dev)` of the average.
+**1:00.** Tow speed is stable, so tow distance and duration carry the same information, and the swept-area offset already scales the catch by the distance. A small departure from proportionality remains (long tows encounter ling less often than expected), but the distance smooth and the 0.5 nmi limit give shape differences of only `r fmt_pct1(chg_ds$shape_diff)` and `r fmt_pct1(chg_md$shape_diff)`, so the `r dist_range[1]` nmi limit is kept, which also keeps `r n_fmt(sens_md$removed)` hauls. `r if (ds_in_final) paste0("The distance smooth was then added to the candidates of the model selection, rerun with spatially blocked cross-validation (100 km blocks chosen by kNNDM). The selection kept it, together with a survey (cruise-series) effect, so the final ling model is now ", fmt_terms(final_formula), " (family unchanged); its index differs in shape from the previous final model by ", fmt_pct1(chg_prev$shape_diff), ".") else "To keep the selection consistent, the fixed-effect stage of the model selection now starts from a full model that includes the distance smooth (with a linear log-distance alternative); the selection is being rerun and will pick the smooth or drop it by cross-validation."` For tusk the same tests give shape differences of `r fmt_pct1(tusk_ds)` (distance smooth) and `r fmt_pct1(tusk_md)` (0.5 nmi limit; refits converge but do not pass all sanity checks, as most tusk sensitivity refits). Ling size: mean length `r fmt_range(ml_recent$mean, fmt_cm)` since `r size_from` (trend `r sprintf('%+.1f', ml_slope)` cm per decade, from few fish) and weight at length within `r fmt_pct(cond_dev)` of the average.
 :::

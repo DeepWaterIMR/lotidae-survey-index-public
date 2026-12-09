@@ -109,8 +109,27 @@ cr <- driver_cell_ratio(per)
 cr_q <- stats::quantile(cr$ratio, c(0.1, 0.9))
 cr_up <- mean(cr$ratio > 1)
 fig_map <- save_fig(plot_driver_ratio_map(cr, base_size), "fishable-ratio-map", 9, 6.6)
+# Where the change is: final model (year effect, IID fields) against the smoothed AR1 index
+chg <- driver_change_models(per)
+fig_chg <- save_fig(plot_driver_change_models(chg, base_size), "change-two-models", 14.5, 6.6)
+chg_lev <- levels(chg$model)
+chg_q <- function(m) stats::quantile(chg$ratio[chg$model == m], c(0.1, 0.9))
+chg_iid_q <- chg_q(chg_lev[1])
+chg_reg <- attr(chg, "region")
+chg_tot <- attr(chg, "total")
+chg_reg_ar1 <- dplyr::filter(chg_reg, .data$model == chg_lev[2], .data$share >= 0.01) |>
+  dplyr::arrange(dplyr::desc(.data$rise))
+post_iid <- rep_cache("post-total-iid")
+post_ar1 <- rep_cache("post-total-ar1")
+rp <- function(m, term) post_iid$ran_pars$estimate[post_iid$ran_pars$model == m & post_iid$ran_pars$term == term]
+eps_sd <- post_iid$pred |> dplyr::filter(.data$year >= 2005) |>
+  dplyr::summarise(s = stats::sd(.data$epsilon_st1), .by = "year") |> dplyr::pull("s") |> stats::median()
+ar1_daic <- post_ar1$aic - post_iid$aic
 hauls <- driver_hauls()
 reg_obs <- driver_region_obs(hauls, from = 2010)
+reg_idx <- driver_region_index(levels(reg_obs$region), from = 2010)
+fig_reg_idx <- save_fig(plot_driver_region_index(reg_idx, per, base_size), "fishable-region-index", 14.5, 6.4)
+reg_idx_rise <- dplyr::summarise(reg_idx, rise = period_rise(year, est, per), .by = "region")
 fig_reg <- save_fig(plot_driver_region_obs(reg_obs, per, base_size), "fishable-region-obs", 14.5, 6.4)
 reg_haul_ratio <- reg_obs |>
   dplyr::mutate(period = dplyr::case_when(year %in% per$recent ~ "recent", year %in% per$base ~ "base")) |>
@@ -127,6 +146,8 @@ coastal_base <- coastal_share$share[coastal_share$year %in% per$base]
 coastal_cruises_base <- coastal_share$cruises[coastal_share$year %in% per$base]
 coastal_cruises_recent <- coastal_share$cruises[coastal_share$year %in% per$recent]
 other_recent <- dplyr::filter(cs, year %in% per$recent, cruiseseries == "Other") |> dplyr::slice_max(share, n = 1)
+other_hauls <- dplyr::filter(hauls, cruise_id %in% other_recent$cruise_id)
+other_desc <- if (nrow(other_hauls)) paste0(tolower(paste(unique(other_hauls$missiontypename), collapse = "/")), ", ", nrow(other_hauls), " hauls with ", paste(unique(as.character(other_hauls$fgear)), collapse = "/"), " in ", paste(month.name[sort(unique(as.integer(as.character(other_hauls$fmonth))))], collapse = " and "), " at ", round(min(other_hauls$depth)), "\u2013", round(max(other_hauls$depth)), " m, ", round(min(other_hauls$lat), 1), "\u2013", round(max(other_hauls$lat), 1), "\u00b0N, off the coast; no cruise-series code in the database")
 th <- driver_top_hauls(hauls, from = 2010)
 fig_top <- save_fig(plot_driver_top_hauls(th, per, base_size), "fishable-top-hauls", 14.5, 6.4)
 top5 <- dplyr::filter(th, what == "Five largest hauls")
@@ -170,6 +191,18 @@ rise_t_nm <- rise_nm("Total")
 month_share_of_rise <- 1 - log(rise_f_nm) / log(rise_f)
 nb <- function(x) gsub(" %", "\u00a0%", x, fixed = TRUE)
 fig_month_refit <- save_fig(plot_driver_month_refits(mr, per, from = 2005, base_size = base_size), "month-refits", 14.5, 6.2)
+# Coastal survey against the other series (Eucleia refits, LOSO of the report) -------------
+crf <- driver_coastal_refits(per)
+crf_rise <- function(p, v) crf$rise[crf$product == p & crf$variant == v]
+v_nc <- "Without the coastal survey"
+v_nl <- "Without coastal Nov\u2013Dec hauls"
+rise_f_nc <- crf_rise("Fishable", v_nc)
+rise_t_nc <- crf_rise("Total", v_nc)
+rise_f_nl <- crf_rise("Fishable", v_nl)
+rise_t_nl <- crf_rise("Total", v_nl)
+crf_removed <- dplyr::filter(crf, !is.na(removed))
+crf_fail <- dplyr::filter(crf, !all_ok %in% TRUE)
+fig_coastal <- save_fig(plot_driver_coastal_refits(crf, per, base_size), "coastal-refits", 14.5, 6.2)
 coast_regions <- reg_haul_ratio |> dplyr::filter(grepl("Coast", region))
 regions_down <- as.character(reg_haul_ratio$region[reg_haul_ratio$mean_recent < reg_haul_ratio$mean_base])
 ```
@@ -270,12 +303,20 @@ Fishable share `r fmt_pct(share_base)` in `r yr_txt(per$base)` · `r fmt_pct(sha
 **1:00.** Top: total and fishable index (plug-in estimates of the final model, thousand tonnes) with 95 % confidence intervals. Bottom: fishable index divided by the total index. The rise is the mean of `r yr_txt(per$recent)` over the mean of `r yr_txt(per$base)`: `r fmt_pct(rise_f - 1)` for the fishable and `r fmt_pct(rise_t - 1)` for the total index. The fishable share was `r fmt_range(share_range_base)` in `r yr_txt(per$base)`, so the rise comes from more tusk, not from bigger tusk, which agrees with the size slides. The two products are fitted separately; the share is the ratio of the two indices, not a model output.
 :::
 
-## Model density rose everywhere; observed fell in `r paste(regions_down, collapse = ' and ')` {#where .figure-tabs}
+## Final model: rise everywhere; AR1 fields: mostly `r chg_reg_ar1$region[1]` {#where .figure-tabs}
 
 ::: {.panel-tabset}
-### Ratio map
+### Change by model
+
+![](`r fig_chg`){height="600px" fig-alt="Maps of the change in predicted total tusk density from 2019-2023 to 2024-2025 per grid cell, in the final model and in the smoothed AR1 model."}
+
+### Relative change
 
 ![](`r fig_map`){height="600px" fig-alt="Map of the ratio of mean predicted fishable density in the last two years to the five years before, coloured around the overall ratio."}
+
+### Index by region
+
+![](`r fig_reg_idx`){height="600px" fig-alt="Fishable index by assessment region and year from the final model; the last two years in orange."}
 
 ### Observed by region
 
@@ -283,7 +324,7 @@ Fishable share `r fmt_pct(share_base)` in `r yr_txt(per$base)` · `r fmt_pct(sha
 :::
 
 ::: {.notes}
-**1:30.** Ratio map: mean predicted fishable density per grid cell in `r yr_txt(per$recent)` divided by the mean in `r yr_txt(per$base)`; white is the overall ratio (`r sprintf("%.2f", attr(cr, "overall"))`), orange a larger and blue a smaller rise. `r fmt_pct(cr_up)` of the cells rose, and 80 % of them by a factor of `r sprintf("%.2f", cr_q[1])`–`r sprintf("%.2f", cr_q[2])`. The model's year effect raises all cells alike, so the colours show only the spatiotemporal fields, which vary the rise little. Observed by region: mean fishable density of the hauls by assessment region (the four with most tusk; free y-axes), independent of the model; point size is the number of hauls; orange: `r yr_txt(per$recent)`. `r paste0(reg_haul_ratio$region, ": ", round(reg_haul_ratio$mean_base), " to ", round(reg_haul_ratio$mean_recent), " kg/nmi² with ", round(reg_haul_ratio$hauls_base), " and ", round(reg_haul_ratio$hauls_recent), " hauls a year", collapse = "; ")`. The observed means rise less than the model index and fall in `r paste(regions_down, collapse = " and ")`, so the model rise is not a plain rise of the catches everywhere; the next slides trace the difference to the timing of the coastal survey.
+**2:30.** Change by model: mean predicted total density per grid cell in `r yr_txt(per$recent)` divided by the mean in `r yr_txt(per$base)`, on a log colour scale (grey: no change; capped at −50 % and +100 %); only the cells that hold 99 % of the density are drawn. Left, the final model: 80 % of the cells rose by `r fmt_pct(chg_iid_q[1] - 1)`–`r fmt_pct(chg_iid_q[2] - 1)`, close to the index rise everywhere. This is built into the model rather than a result: the year effect multiplies every cell by the same factor, and only the spatiotemporal fields can make an area change differently. These fields are small: in the total model their SD is `r sprintf("%.2f", rp(1, "sigma_E"))` in the encounter and `r if (rp(2, "sigma_E") < 0.01) "about zero" else sprintf("%.2f", rp(2, "sigma_E"))` in the positive component, against `r sprintf("%.1f", rp(1, "sigma_O"))` for the fixed spatial field, and the yearly field varies by about `r fmt_pct(eps_sd)` between cells (SD on the log scale). IID fields treat each year's local deviation as new, so a slow divergence between areas must be estimated again each year from that year's sparse tusk catches, and is shrunk towards the shared trend; cells without data follow the year effect. Right, the smoothed index of the report: AR1 fields (ρ near 1) and no year effect, so local changes carry over between years; its AIC is `r sprintf("%.0f", ar1_daic)` relative to the final model. It places the rise in `r paste0(chg_reg_ar1$region, " ", fmt_pct(chg_reg_ar1$rise - 1), collapse = ", ")`, total `r fmt_pct(chg_tot$rise[chg_tot$model == chg_lev[2]] - 1)` against `r fmt_pct(chg_tot$rise[chg_tot$model == chg_lev[1]] - 1)` in the final model. With ρ near 1 the AR1 index is pulled towards the earlier years at the end of the series, so it understates a recent change somewhat. Both maps use the total model, because the AR1 index exists only for total biomass. Relative change: the same ratio for the final fishable model. The year effect multiplies every cell by the same factor, so the overall ratio (`r sprintf("%.2f", attr(cr, "overall"))`, white) is that year effect, and only the spatiotemporal random fields can make a cell rise more (orange) or less (blue). `r fmt_pct(cr_up)` of the cells rose, and 80 % of them by a factor of `r sprintf("%.2f", cr_q[1])`–`r sprintf("%.2f", cr_q[2])`: the distribution moved little. Index by region: the fishable index of each year split by the regions' shares of the predicted density (the four regions with most tusk; free y-axes; no confidence intervals): `r paste0(reg_idx_rise$region, " ", fmt_pct(reg_idx_rise$rise - 1), collapse = ", ")` from `r yr_txt(per$base)` to `r yr_txt(per$recent)`. Observed by region: mean fishable density of the hauls in the same regions, independent of the model; point size is the number of hauls; orange: `r yr_txt(per$recent)`. `r paste0(reg_haul_ratio$region, ": ", round(reg_haul_ratio$mean_base), " to ", round(reg_haul_ratio$mean_recent), " kg/nmi² with ", round(reg_haul_ratio$hauls_base), " and ", round(reg_haul_ratio$hauls_recent), " hauls a year", collapse = "; ")`. The observed means rise less than the model index and fall in `r paste(regions_down, collapse = " and ")`, in line with the AR1 map rather than the even rise of the final model; the next slides check single cruises and hauls and the timing of the coastal survey.
 :::
 
 ## The five largest hauls hold `r fmt_pct(top5_recent[1])` and `r fmt_pct(top5_recent[2])` of the fishable density {#cruises-hauls .figure-tabs}
@@ -303,7 +344,7 @@ Five largest hauls: `r fmt_pct(top5_recent[1])` in `r per$recent[1]`, `r fmt_pct
 :::
 
 ::: {.notes}
-**1:30.** Shares of the summed fishable density (catch per swept area) of each year. Cruises: one bar segment per cruise, coloured by series. The coastal survey holds `r fmt_pct(coastal_recent[1])` and `r fmt_pct(coastal_recent[2])` in `r per$recent[1]` and `r per$recent[2]`, against `r fmt_range(coastal_base)` in `r yr_txt(per$base)`; it was run by `r paste(unique(coastal_cruises_recent), collapse = "/")` cruise(s) a year in `r yr_txt(per$recent)` against `r paste(unique(coastal_cruises_base), collapse = "/")` before. `r if (nrow(other_recent)) paste0("The largest unassigned cruise (Other) is ", other_recent$cruise_id, " with ", fmt_pct(other_recent$share), " of ", other_recent$year, ".") else ""` Largest hauls: the share of the year's fishable density in its largest haul and its five largest hauls; in `r yr_txt(per$recent)` they are within the range of the other years, so no single catch stands out.
+**1:30.** Shares of the summed fishable density (catch per swept area) of each year. Cruises: one bar segment per cruise, coloured by series. The coastal survey holds `r fmt_pct(coastal_recent[1])` and `r fmt_pct(coastal_recent[2])` in `r per$recent[1]` and `r per$recent[2]`, against `r fmt_range(coastal_base)` in `r yr_txt(per$base)`; it was run by `r paste(unique(coastal_cruises_recent), collapse = "/")` cruise(s) a year in `r yr_txt(per$recent)` against `r paste(unique(coastal_cruises_base), collapse = "/")` before. `r if (nrow(other_recent)) paste0("The largest unassigned cruise (Other) is ", other_recent$cruise_id, " with ", fmt_pct(other_recent$share), " of ", other_recent$year, ": ", other_desc, ".") else ""` Largest hauls: the share of the year's fishable density in its largest haul and its five largest hauls; in `r yr_txt(per$recent)` they are within the range of the other years, so no single catch stands out.
 :::
 
 ## Without any one cruise or haul the index still rises `r fmt_pct(min(rise_lo) - 1)` or more {#leave-out .figure-tabs}
@@ -343,11 +384,11 @@ Rise of the final index `r fmt_pct(rise_full - 1)` · without one unit `r fmt_ra
 :::
 
 ::: {.takeaway}
-`r fmt_range(late_base)` in `r yr_txt(per$base)` · the model scales a November catch by `r sprintf("%.2f", 1 / me_late$mult[me_late$month == "Nov"])` to October
+`r fmt_range(late_base)` in `r yr_txt(per$base)` · Nov catch expected at `r fmt_pct(me_late$mult[me_late$month == "Nov"])` of Oct: index counts it ×`r sprintf("%.2f", 1 / me_late$mult[me_late$month == "Nov"])`
 :::
 
 ::: {.notes}
-**1:30.** Hauls by month: the coastal survey ran with one vessel in `r yr_txt(per$recent)` and moved the stations around Lofoten and Vesterålen, fished in October before, to November, and the southern stations to December. Where: coastal-survey hauls in `r yr_txt(per$base)` and `r yr_txt(per$recent)` by month. Month effect: the final models contain a month factor (fmonth) and the index is predicted for October; the bars show the estimated catch in each month relative to October (sum of the month coefficients of the two components of the Poisson-link delta model; the June value rests on few hauls). A November catch is `r fmt_pct(me_late$mult[me_late$month == "Nov"])` and a December catch `r fmt_pct(me_late$mult[me_late$month == "Dec"])` of an October catch in the fishable model. The month effect was estimated mainly from earlier years, when the November stations were in the south, where tusk are fewer; the spatial field should take that up, but the contrast between months is confounded with the contrast between areas. When the survey moved northern stations to November, their catches were therefore scaled up.
+**1:30.** Hauls by month: the coastal survey ran with one vessel in `r yr_txt(per$recent)` and moved the stations around Lofoten and Vesterålen, fished in October before, to November, and the southern stations to December. Where: coastal-survey hauls in `r yr_txt(per$base)` and `r yr_txt(per$recent)` by month. Month effect: the final models contain a month factor (fmonth) and the index is predicted for October; the bars show the expected catch in each month relative to October (below 1: smaller catches than in October), and the labels above the fishable bars of November and December give the inverse, the factor by which the index raises a catch of that month to the October level (sum of the month coefficients of the two components of the Poisson-link delta model; the June value rests on few hauls). A November catch is `r fmt_pct(me_late$mult[me_late$month == "Nov"])` and a December catch `r fmt_pct(me_late$mult[me_late$month == "Dec"])` of an October catch in the fishable model. The month effect was estimated mainly from earlier years, when the November stations were in the south, where tusk are fewer; the spatial field should take that up, but the contrast between months is confounded with the contrast between areas. When the survey moved northern stations to November, their catches were therefore scaled up.
 :::
 
 ## Without the month effect the fishable rise is `r fmt_pct(rise_f_nm - 1)`, not `r fmt_pct(rise_f - 1)` {#month-refit .full-figure}
@@ -355,14 +396,26 @@ Rise of the final index `r fmt_pct(rise_full - 1)` · without one unit `r fmt_ra
 ![](`r fig_month_refit`){width="100%" fig-alt="Total and fishable index of the final model and of a refit without the month effect, each divided by its mean."}
 
 ::: {.takeaway}
-Total index: `r fmt_pct(rise_t_nm - 1)` instead of `r fmt_pct(rise_t - 1)` · ΔAIC without month: `r paste0(mr_fits$product, " ", sprintf("%+.0f", mr_fits$delta_aic), collapse = ", ")`
+Same model without fmonth · total: `r fmt_pct(rise_t_nm - 1)` instead of `r fmt_pct(rise_t - 1)` · ΔAIC: `r paste(sprintf("%+.0f", mr_fits$delta_aic), collapse = ", ")`
 :::
 
 ::: {.notes}
-**1:30.** Refits of the total and the fishable model without the month factor, same data and mesh, each index divided by its mean (shaded: `r yr_txt(per$recent)`). The rise of the fishable index from `r yr_txt(per$base)` to `r yr_txt(per$recent)` falls from `r fmt_pct(rise_f - 1)` to `r fmt_pct(rise_f_nm - 1)`, so about `r fmt_pct(month_share_of_rise)` of the rise (on the log scale) depends on the month correction of the later stations. The AIC differences (refit minus final model; positive = month effect supported) are `r paste0(mr_fits$product, " ", sprintf("%+.1f", mr_fits$delta_aic), collapse = ", ")`. `r if (all(mr_fits$all_ok %in% TRUE)) "Both refits pass the sanity checks." else paste0("The ", tolower(paste(mr_fits$product[!mr_fits$all_ok %in% TRUE], collapse = " and ")), " refit does not pass all sanity checks, as most tusk sensitivity refits; its index is shown for comparison only.")` The month effect is a fixed property of the model, so the problem is that it is estimated from a contrast that changed with the survey's timetable. Options for the final model: drop the month factor, let the month effect differ by survey or region, or model the coastal survey's season with a smooth of the day of the year. These go to the model selection rerun.
+**1:30.** Refits of the total and the fishable model without the month factor: the fixed effect fmonth is removed from both linear predictors (encounter and positive catch), and the model is refitted from scratch with the same data, mesh, fields, family and other terms (`r mr_fits$formula[1]`); the index is then predicted without a month adjustment. Same data and mesh, each index divided by its mean (shaded: `r yr_txt(per$recent)`). The rise of the fishable index from `r yr_txt(per$base)` to `r yr_txt(per$recent)` falls from `r fmt_pct(rise_f - 1)` to `r fmt_pct(rise_f_nm - 1)`, so about `r fmt_pct(month_share_of_rise)` of the rise (on the log scale) depends on the month correction of the later stations. The AIC differences (refit minus final model; positive = month effect supported) are `r paste0(mr_fits$product, " ", sprintf("%+.1f", mr_fits$delta_aic), collapse = ", ")`. `r if (all(mr_fits$all_ok %in% TRUE)) "Both refits pass the sanity checks." else paste0("The ", tolower(paste(mr_fits$product[!mr_fits$all_ok %in% TRUE], collapse = " and ")), " refit does not pass all sanity checks, as most tusk sensitivity refits; its index is shown for comparison only.")` The month effect is a fixed property of the model, so the problem is that it is estimated from a contrast that changed with the survey's timetable. Options for the final model: drop the month factor, let the month effect differ by survey or region, or model the coastal survey's season with a smooth of the day of the year. These go to the model selection rerun. The next slide checks whether the rise depends on the month correction at all.
 :::
 
-## Tusk size is stable; the month effect carries `r fmt_pct(month_share_of_rise)` of the rise {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
+## Without the coastal survey the fishable index still rises `r fmt_pct(rise_f_nc - 1)` {#coastal-split .full-figure}
+
+![](`r fig_coastal`){width="100%" fig-alt="Rise of the total and fishable index from 2019-2023 to 2024-2025 in the final model and in refits without the coastal survey, without its November-December hauls, and without the month effect."}
+
+::: {.takeaway}
+Without coastal Nov–Dec hauls: fishable `r fmt_pct(rise_f_nl - 1)`, total `r fmt_pct(rise_t_nl - 1)` · without the survey: total `r fmt_pct(rise_t_nc - 1)`
+:::
+
+::: {.notes}
+**1:30.** Does some of the rise come from the other survey series? Each point is the rise of the index from `r yr_txt(per$base)` to `r yr_txt(per$recent)` in a refit of the final model (same mesh, fields, family and terms) that leaves out one set of hauls. Without the coastal survey: all its hauls of all years are left out, so the index rests on the other series (winter, ecosystem, Egga and other cruises), which did not change their timing; `r paste0(tolower(crf_removed$product[crf_removed$variant == v_nc]), " ", n_fmt(crf_removed$removed[crf_removed$variant == v_nc]), " hauls", collapse = ", ")` removed (the total-index refit is the leave-one-survey-out refit of the report). Without coastal Nov–Dec hauls: only the coastal-survey hauls of November and December in `r yr_txt(per$recent)` are left out (`r n_fmt(crf_removed$removed[crf_removed$variant == v_nl][1])` hauls), so the rise rests on the October coastal stations and the other series. Without the month effect: the refit of the previous slide. Fishable: final `r fmt_pct(rise_f - 1)`, without the coastal survey `r fmt_pct(rise_f_nc - 1)`, without its late hauls `r fmt_pct(rise_f_nl - 1)`, without the month effect `r fmt_pct(rise_f_nm - 1)`. Total: `r fmt_pct(rise_t - 1)`, `r fmt_pct(rise_t_nc - 1)`, `r fmt_pct(rise_t_nl - 1)` and `r fmt_pct(rise_t_nm - 1)`. `r if (nrow(crf_fail)) paste0("Open symbols: refits that converge but do not pass all sanity checks (", paste(crf_fail$product, tolower(crf_fail$variant), collapse = "; "), "), as most tusk sensitivity refits.") else "All refits pass the sanity checks."`
+:::
+
+## Size is stable; the rise `r if (rise_f_nc - 1 >= 0.75 * (rise_f - 1)) "holds" else "is smaller"` without the coastal survey {#conclusion .conclusion-cards background-image="assets/generated/conclusion-background.png" background-size="contain" background-position="bottom"}
 
 :::: {.conclusion-cards-grid}
 ::: {.conclusion-card}
@@ -394,7 +447,7 @@ Fishable `r nb(fmt_pct(rise_f - 1))`, total `r nb(fmt_pct(rise_t - 1))`; `r nb(f
 Survey timing
 :::
 
-Without the month effect the fishable rise is `r nb(fmt_pct(rise_f_nm - 1))`; to model selection
+Fishable rise without the coastal survey `r nb(fmt_pct(rise_f_nc - 1))`, without its Nov–Dec hauls `r nb(fmt_pct(rise_f_nl - 1))`
 :::
 ::::
 
@@ -407,5 +460,5 @@ The slides were made with [Quarto](https://quarto.org/) using [wise-presentation
 :::
 
 ::: {.notes}
-**1:00.** The size of tusk shows no trend over the last ten years, and its weight at length varies little, so the rise of the fishable index in `r yr_txt(per$recent)` is not a change in size: it has the size of the rise of the total index (`r fmt_pct(rise_f - 1)` and `r fmt_pct(rise_t - 1)`). It does not rest on single catches: without any one cruise or any of the largest hauls the index still rises `r fmt_range(rise_lo - 1)`. Part of it is a change in survey timing rather than in the stock: the coastal survey fished its northern stations in November–December in `r yr_txt(per$recent)`, and the month effect scales those catches up to October. Without the month effect the rise is `r fmt_pct(rise_f_nm - 1)` for the fishable and `r fmt_pct(rise_t_nm - 1)` for the total index, so about `r fmt_pct(month_share_of_rise)` of the fishable rise (log scale) comes from the month correction. AIC supports the month effect, but it is estimated from a month contrast that is confounded with area; how to model it (drop it, let it differ by survey or region, or use a smooth of the day of the year) goes to the model selection rerun. The rest of the rise remains in all variants.
+**1:00.** The size of tusk shows no trend over the last ten years, and its weight at length varies little, so the rise of the fishable index in `r yr_txt(per$recent)` is not a change in size: it has the size of the rise of the total index (`r fmt_pct(rise_f - 1)` and `r fmt_pct(rise_t - 1)`). It does not rest on single catches: without any one cruise or any of the largest hauls the index still rises `r fmt_range(rise_lo - 1)`. The coastal survey fished its northern stations in November–December in `r yr_txt(per$recent)`, and the month effect scales those catches up to October. Without the month effect the rise is `r fmt_pct(rise_f_nm - 1)` (fishable) and `r fmt_pct(rise_t_nm - 1)` (total), because the late, lower catches then pull the recent years down. But the rise does not come from the month correction: without the coastal survey the fishable index rises `r fmt_pct(rise_f_nc - 1)`, and without the coastal November–December hauls of `r yr_txt(per$recent)` it rises `r fmt_pct(rise_f_nl - 1)` (total `r fmt_pct(rise_t_nl - 1)`). The other survey series and the October coastal stations show the rise on their own. Two caveats: the refits keep the final model, whose year effect is shared by all areas (the spatiotemporal fields are small), so an index without the coastal survey still predicts the coast from the other series' trend; and most refits do not pass all sanity checks. How to model the month effect (drop it, let it differ by survey or region, or a smooth of the day of the year) goes to the model selection rerun.
 :::

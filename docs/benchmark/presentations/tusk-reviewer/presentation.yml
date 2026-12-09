@@ -7,7 +7,7 @@ project:
   ai_model: "Claude Opus 5.5"
   meeting: "WKBMSYSPiCT5 data meeting"
   date: "2026-12-09"
-  story: "Tusk size and condition show no trend; the 2024–2025 rise of the fishable index follows the total index and does not rest on single cruises or hauls, but part of it comes from the month correction of coastal stations moved to November–December."
+  story: "Tusk size and condition show no trend; the 2024–2025 rise of the fishable index follows the total index, does not rest on single cruises or hauls, and is also seen without the coastal survey or its late hauls, so the change in survey timing does not explain it."
 
 data:
   adapter: "project-script"

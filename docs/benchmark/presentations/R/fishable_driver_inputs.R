@@ -101,6 +101,97 @@ driver_hauls <- function() {
   d
 }
 
+#' Change in predicted total density per grid cell in two models
+#'
+#' Mean predicted density of the recent years over the mean of the base years, per cell, for the
+#' final total-biomass model (year effect and IID spatiotemporal fields) and the smoothed index
+#' (AR1 spatiotemporal fields, no year effect). Only cells that together hold `keep` of the summed
+#' base density are kept, so that empty cells do not show noise.
+#'
+#' @param per Periods from `driver_periods()`.
+#' @param keep Share of the base density covered by the cells kept.
+#' @return Tibble with model, X, Y, region, base, recent and ratio; attributes `region` (rise and
+#'   share of the base density per region and model) and `total` (rise per model).
+driver_change_models <- function(per, keep = 0.99) {
+  cells <- dplyr::distinct(rep_grid, .data$X, .data$Y, .data$region)
+  models <- c("Final model (IID fields)" = "post-total-iid",
+              "Smoothed index (AR1 fields)" = "post-total-ar1")
+  x <- purrr::imap_dfr(models, function(f, lab) {
+    rep_cache(f)$pred |>
+      dplyr::mutate(period = dplyr::case_when(.data$year %in% per$recent ~ "recent",
+                                              .data$year %in% per$base ~ "base")) |>
+      dplyr::filter(!is.na(.data$period)) |>
+      dplyr::summarise(density = mean(exp(.data$est)), .by = c("X", "Y", "period")) |>
+      tidyr::pivot_wider(names_from = "period", values_from = "density") |>
+      dplyr::left_join(cells, by = c("X", "Y")) |>
+      dplyr::mutate(model = lab, ratio = .data$recent / .data$base)
+  })
+  x$model <- factor(x$model, names(models))
+  reg <- dplyr::summarise(x, rise = sum(.data$recent) / sum(.data$base), base = sum(.data$base), .by = c("model", "region")) |>
+    dplyr::mutate(share = .data$base / sum(.data$base), .by = "model")
+  tot <- dplyr::summarise(x, rise = sum(.data$recent) / sum(.data$base), .by = "model")
+  out <- x |>
+    dplyr::arrange(.data$model, dplyr::desc(.data$base)) |>
+    dplyr::filter(cumsum(.data$base) / sum(.data$base) <= keep, .by = "model")
+  attr(out, "region") <- reg
+  attr(out, "total") <- tot
+  out
+}
+
+#' Map of the cell changes of `driver_change_models()`, one panel per model, on a log colour scale
+#' centred on no change.
+plot_driver_change_models <- function(x, base_size = 20) {
+  brk <- c(0.5, 0.67, 0.8, 1, 1.25, 1.5, 2)
+  d <- dplyr::transmute(x, .data$X, .data$Y, year = .data$model,
+                        epsilon_st1 = pmin(pmax(log(.data$ratio), log(0.5)), log(2)))
+  suppressMessages(
+    plot_random_field(d, crs = dt_crs, field = "epsilon", base_size = base_size) +
+      ggplot2::scale_fill_gradient2(low = "#0072B2", mid = "grey92", high = "#D55E00", midpoint = 0,
+                                    limits = log(c(0.5, 2)), breaks = log(brk),
+                                    labels = paste0(sprintf("%+d", round(100 * (brk - 1))), " %"),
+                                    name = "Change") +
+      no_axes + map_transparent(base_size) +
+      ggplot2::theme(legend.position = "right", legend.key.height = ggplot2::unit(3, "lines"),
+                     strip.text = ggplot2::element_text(size = base_size))
+  )
+}
+
+#' Fishable index by assessment region and year
+#'
+#' Plug-in regional index: the fishable index of each year split by the regions' shares of the
+#' summed predicted density of the grid cells (all cells have the same area).
+#'
+#' @param regions Regions to keep (factor levels of the prediction grid).
+#' @param from First year.
+#' @return Tibble with year, region and est (kt).
+driver_region_index <- function(regions, from = 2010) {
+  cells <- dplyr::distinct(rep_grid, .data$X, .data$Y, .data$region)
+  idx <- dplyr::select(as.data.frame(rep_post(fishable_label)$index), "year", total = "est")
+  rep_post(fishable_label)$pred |>
+    dplyr::filter(.data$year >= from) |>
+    dplyr::inner_join(cells, by = c("X", "Y")) |>
+    dplyr::summarise(d = sum(exp(.data$est)), .by = c("year", "region")) |>
+    dplyr::mutate(share = .data$d / sum(.data$d), .by = "year") |>
+    dplyr::left_join(idx, by = "year") |>
+    dplyr::transmute(.data$year, region = factor(.data$region, levels = levels(rep_grid$region)),
+                     est = .data$share * .data$total / 1e6) |>
+    dplyr::filter(.data$region %in% regions) |>
+    dplyr::mutate(region = droplevels(.data$region))
+}
+
+#' Plot of the regional fishable index, the recent years in orange.
+plot_driver_region_index <- function(x, per, base_size = 20) {
+  x$recent <- x$year %in% per$recent
+  ggplot2::ggplot(x, ggplot2::aes(.data$year, .data$est)) +
+    ggplot2::geom_line(colour = "grey50") +
+    ggplot2::geom_point(ggplot2::aes(colour = .data$recent), size = 3) +
+    ggplot2::scale_colour_manual(values = c(`FALSE` = "#0072B2", `TRUE` = "#D55E00"), guide = "none") +
+    ggplot2::scale_x_continuous(breaks = scales::breaks_pretty(4)) +
+    ggplot2::facet_wrap(~region, nrow = 1, scales = "free_y") +
+    ggplot2::labs(x = "Year", y = "Fishable index (kt)") +
+    deck_theme(base_size)
+}
+
 #' Observed mean fishable density per haul by region and year.
 #'
 #' @param d Output of `driver_hauls()`.
@@ -286,13 +377,19 @@ driver_month_effect <- function(product, ref) {
   tibble::tibble(month = factor(month.abb[months], month.abb), mult = exp(eta - eta[as.character(ref)]))
 }
 
-plot_driver_month_effect <- function(me, ref, base_size = 20) {
+plot_driver_month_effect <- function(me, ref, base_size = 20, label_months = c("Nov", "Dec")) {
+  lab <- dplyr::filter(me, .data$month %in% label_months, .data$product == "Fishable") |>
+    dplyr::mutate(label = sprintf("\u00d7%.2f", 1 / .data$mult))
+  dodge <- ggplot2::position_dodge(width = 0.8)
   ggplot2::ggplot(me, ggplot2::aes(.data$month, .data$mult, fill = .data$product)) +
     ggplot2::geom_hline(yintercept = 1, colour = "grey50") +
-    ggplot2::geom_col(position = ggplot2::position_dodge(width = 0.8), width = 0.75) +
+    ggplot2::geom_col(position = dodge, width = 0.75) +
+    ggplot2::geom_text(data = lab, ggplot2::aes(label = .data$label, colour = .data$product), position = dodge,
+                       vjust = -0.4, size = base_size / ggplot2::.pt * 0.8, show.legend = FALSE) +
     ggplot2::scale_fill_manual(values = c(Total = "grey35", Fishable = "#0072B2"), name = NULL) +
-    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.05))) +
-    ggplot2::labs(x = NULL, y = paste("Catch relative to", month.abb[ref])) +
+    ggplot2::scale_colour_manual(values = c(Total = "grey35", Fishable = "#0072B2"), guide = "none") +
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.08))) +
+    ggplot2::labs(x = NULL, y = paste("Expected catch relative to", month.abb[ref])) +
     deck_theme(base_size) + ggplot2::theme(legend.position = "bottom")
 }
 
@@ -316,7 +413,7 @@ driver_month_refits <- function(per) {
     dplyr::mutate(product = factor(.data$product, c("Total", "Fishable")),
                   model = factor(.data$model, c("Final model", "Without month")))
   attr(out, "rise") <- rise
-  attr(out, "fits") <- purrr::map_dfr(x, ~ tibble::tibble(product = short[[.x$label]], delta_aic = .x$delta_aic, all_ok = .x$all_ok))
+  attr(out, "fits") <- purrr::map_dfr(x, ~ tibble::tibble(product = short[[.x$label]], formula = .x$formula, delta_aic = .x$delta_aic, all_ok = .x$all_ok))
   out
 }
 
@@ -331,5 +428,59 @@ plot_driver_month_refits <- function(mr, per, from = 2005, base_size = 20) {
                                  aesthetics = c("colour", "fill"), name = NULL) +
     ggplot2::facet_wrap(~product, nrow = 1) +
     ggplot2::labs(x = "Year", y = "Index / mean") +
+    deck_theme(base_size) + ggplot2::theme(legend.position = "bottom")
+}
+
+#' Rise of the index in refits that separate the coastal-survey timing from the other series
+#'
+#' Combines the coastal refits (`R/report/run_coastal_refits.R`, cache
+#' `fishable-drivers-coastal`), the leave-one-survey-out refit of the total index without
+#' CoastalS (report cache `loso`) and the refits without the month effect (cache
+#' `fishable-drivers-month`).
+#'
+#' @param per Periods from `driver_periods()`.
+#' @return Tibble with product, variant, rise and all_ok; attribute `removed` with the hauls
+#'   removed per refit.
+driver_coastal_refits <- function(per) {
+  x <- read_report_cache(rep_ctx, "fishable-drivers-coastal")
+  if (is.null(x)) stop("Report cache 'fishable-drivers-coastal' missing in ", rep_ctx$rep_dir,
+                       ". Run R/report/run_coastal_refits.R on Eucleia and copy the cache.")
+  if (!identical(as.integer(x[[1]]$recent), as.integer(per$recent))) stop("The coastal refits used other recent years.")
+  short <- c(stats::setNames("Total", total_label), stats::setNames("Fishable", fishable_label))
+  lab <- c(`no-coastal` = "Without the coastal survey", `no-late-coastal` = "Without coastal Nov–Dec hauls")
+  rise_of <- function(d) period_rise(d$year, d$est, per)
+  out <- purrr::map_dfr(x, ~ tibble::tibble(product = short[[.x$label]], variant = lab[[.x$variant]],
+                                            rise = rise_of(as.data.frame(.x$index)), all_ok = .x$all_ok,
+                                            removed = .x$removed, removed_positive = .x$removed_positive))
+  final <- purrr::map_dfr(c(total_label, fishable_label), ~ tibble::tibble(
+    product = short[[.x]], variant = "Final model", rise = rise_of(as.data.frame(rep_post(.x)$index)), all_ok = TRUE))
+  lo <- read_report_cache(rep_ctx, "loso")
+  if (!is.null(lo) && "CoastalS" %in% lo$index$id) {
+    ok <- lo$influence$all_ok[lo$influence$id == "CoastalS"]
+    out <- dplyr::bind_rows(out, tibble::tibble(product = "Total", variant = lab[["no-coastal"]],
+                                                rise = rise_of(dplyr::filter(lo$index, .data$id == "CoastalS")), all_ok = ok))
+  }
+  mr <- attr(driver_month_refits(per), "rise") |>
+    dplyr::filter(.data$model == "Without month") |>
+    dplyr::transmute(.data$product, variant = "Without the month effect", .data$rise)
+  mr$all_ok <- attr(driver_month_refits(per), "fits")$all_ok[match(mr$product, attr(driver_month_refits(per), "fits")$product)]
+  dplyr::bind_rows(final, out, mr) |>
+    dplyr::mutate(product = factor(.data$product, c("Total", "Fishable")),
+                  variant = factor(.data$variant, rev(c("Final model", lab[["no-late-coastal"]], lab[["no-coastal"]],
+                                                        "Without the month effect"))))
+}
+
+#' Dot plot of the rise per refit, total and fishable index side by side.
+plot_driver_coastal_refits <- function(cr, per, base_size = 20) {
+  ggplot2::ggplot(cr, ggplot2::aes(.data$rise - 1, .data$variant, colour = .data$product)) +
+    ggplot2::geom_vline(xintercept = 0, linetype = 2, colour = "grey50") +
+    ggplot2::geom_point(ggplot2::aes(shape = .data$all_ok), size = 6, stroke = 1.5,
+                        position = ggplot2::position_dodge(width = 0.5)) +
+    ggplot2::scale_shape_manual(values = c(`TRUE` = 16, `FALSE` = 1), labels = c(`TRUE` = "Passes the sanity checks", `FALSE` = "Fails a sanity check"), name = NULL) +
+    ggplot2::scale_colour_manual(values = c(Total = "grey35", Fishable = "#0072B2"), name = NULL) +
+    ggplot2::scale_x_continuous(labels = function(v) paste(round(100 * v), "%"), limits = c(0, NA),
+                                expand = ggplot2::expansion(mult = c(0, 0.08))) +
+    ggplot2::labs(x = paste0("Rise of the index, ", min(per$recent), "–", max(per$recent), " over ",
+                             min(per$base), "–", max(per$base)), y = NULL) +
     deck_theme(base_size) + ggplot2::theme(legend.position = "bottom")
 }
