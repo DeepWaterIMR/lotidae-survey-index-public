@@ -308,19 +308,19 @@ Fishable share `r fmt_pct(share_base)` in `r yr_txt(per$base)` · `r fmt_pct(sha
 ::: {.panel-tabset}
 ### Change by model
 
-![](`r fig_chg`){height="600px" fig-alt="Maps of the change in predicted total tusk density from 2019-2023 to 2024-2025 per grid cell, in the final model and in the smoothed AR1 model."}
+![Total density per cell, `r yr_txt(per$recent)` over `r yr_txt(per$base)`; cells with 99 % of the tusk. Left: one year effect for all cells. Right: AR1 fields, no year effect.](`r fig_chg`){height="560px" fig-alt="Maps of the change in predicted total tusk density from 2019-2023 to 2024-2025 per grid cell, in the final model and in the smoothed AR1 model."}
 
 ### Relative change
 
-![](`r fig_map`){height="600px" fig-alt="Map of the ratio of mean predicted fishable density in the last two years to the five years before, coloured around the overall ratio."}
+![Final fishable model, same ratio per cell, coloured around the index rise (white, ×`r sprintf("%.2f", attr(cr, "overall"))`): orange rose more, blue less.](`r fig_map`){height="560px" fig-alt="Map of the ratio of mean predicted fishable density in the last two years to the five years before, coloured around the overall ratio."}
 
 ### Index by region
 
-![](`r fig_reg_idx`){height="600px" fig-alt="Fishable index by assessment region and year from the final model; the last two years in orange."}
+![Final model: the fishable index split by each region's share of the predicted density; orange: `r yr_txt(per$recent)`; no confidence intervals.](`r fig_reg_idx`){height="560px" fig-alt="Fishable index by assessment region and year from the final model; the last two years in orange."}
 
 ### Observed by region
 
-![](`r fig_reg`){height="600px" fig-alt="Mean observed fishable density per haul by assessment region and year; point size gives the number of hauls; the last two years in orange."}
+![Observed mean fishable catch per haul in each region, without the model; point size: number of hauls; orange: `r yr_txt(per$recent)`.](`r fig_reg`){height="560px" fig-alt="Mean observed fishable density per haul by assessment region and year; point size gives the number of hauls; the last two years in orange."}
 :::
 
 ::: {.notes}
