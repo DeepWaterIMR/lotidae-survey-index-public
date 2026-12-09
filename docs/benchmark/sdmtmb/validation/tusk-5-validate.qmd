@@ -333,6 +333,12 @@ stages <- purrr::set_names(c("fields", "geometry", "fixed", "family"))
 stage_res <- purrr::map(stages, ~ if (file.exists(stage_file(.x))) readRDS(stage_file(.x)) else NULL)
 stage_done <- purrr::map_lgl(stage_res, Negate(is.null))
 grid_res <- if (file.exists(stage_file("grid"))) readRDS(stage_file("grid")) else NULL
+# Month term of the fixed-stage full model as fitted (a factor, fmonth, or a smooth, s(month)),
+# so that the text names the same term as the candidates.
+fixed_full <- if (!is.null(stage_res$fixed)) stage_res$fixed$specs[["Full model"]]$terms
+fixed_month <- grep("month", fixed_full, value = TRUE)[1]
+if (is.na(fixed_month)) fixed_month <- "s(month)"
+month_is_factor <- identical(fixed_month, "fmonth")
 incoming_text <- function(res) {
   if (is.null(res)) return("")
   if (identical(res$stage, "fixed")) {
@@ -401,7 +407,7 @@ $$
 where $\beta_{j,t}$ is the year factor (`fyear`), $\omega_j$ and $\epsilon_{j,t}$ are the random fields of the incoming model, and the other terms are:
 
 - **Cruise series**, $\lambda$ (`fsurvey`): a catchability difference between the survey series. The mix of series changes over the years (BSS ends in 2002, EcoS starts in 2003), so an unmodelled difference would bend the trend. The index is predicted for the coastal survey (`REFERENCE_SURVEY`).
-- **Month**, $m$: `r if (month_term(cfg) == "factor") "a factor of month (fmonth)" else "a penalised smooth of month, s(month)"`. The coastal and winter surveys each span several months, so month is not nested in the series.
+- **Month**, $m$: `r if (month_is_factor) "a factor of month (fmonth)" else paste0("a penalised smooth of month, ", fixed_month)`. The coastal and winter surveys each span several months, so month is not nested in the series.
 - **Tow distance**, $g$ (`s(distance)`): a penalised smooth on top of the swept area. It tests whether the catch grows in proportion to the tow length, as the swept area assumes. The index is predicted for the tow of median length, so the term moves only its level.
 - **Depth**, $f$ (`s(depth)`): a penalised smooth.
 
@@ -409,10 +415,10 @@ The year factor is in every candidate, because the SPiCT index needs it. Gear ty
 
 | Candidate | Change from the full model | Question |
 |---|---|---|
-| Drop one term (four candidates) | `fsurvey`, month, `s(distance)` or `s(depth)` left out | Is the term needed? |
+| Drop one term (four candidates) | fsurvey, `r fixed_month`, s(distance) or s(depth) left out | Is the term needed? |
 | Gear type instead of cruise series | `geartype` replaces `fsurvey` | Is catchability better described by gear than by series? |
 | Trawl model instead of cruise series | `fgear` replaces `fsurvey`: Campelen shrimp trawl with rockhopper or bobbins ground gear, Alfredo and Konsumtrål 60 cod trawls, other trawls | As above, with a finer gear classification |
-| `r if (month_term(cfg) == "factor") "Smooth of month instead of the factor" else "Month as a factor instead of the smooth"` | Other form of the month term | Does the form of the month effect matter? |
+| `r if (month_is_factor) "Month as a smooth" else "Month as a factor"` | `r if (month_is_factor) "s(month) instead of fmonth" else paste0("fmonth instead of ", fixed_month)` | Does the form of the month effect matter? |
 | Linear log distance | `log(distance)` instead of `s(distance)` | Is the catch proportional to a power of the tow length? |
 | Quadratic depth | depth and depth² instead of `s(depth)`, in both components | Is the simpler depth form enough? |
 
