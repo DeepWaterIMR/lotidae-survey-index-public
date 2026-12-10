@@ -662,18 +662,29 @@ report_leave_out <- function(ctx, label, grid, id_col, ids = NULL, n_workers = 7
       mesh <- sdmTMB::make_mesh(sk$data, xy_cols = c("X", "Y"), mesh = fit$spde$mesh)
       m <- fit_report_product(sk, ctx, mesh = mesh)
       g <- grid_for_fit(grid, m)
+      ref_moved <- FALSE
       for (v in intersect(names(g), names(m$data))) {
-        if (is.factor(m$data[[v]]) && v != "fyear") g[[v]] <- factor(as.character(g[[v]]), levels = levels(m$data[[v]]))
+        if (is.factor(m$data[[v]]) && v != "fyear") {
+          g[[v]] <- factor(as.character(g[[v]]), levels = levels(m$data[[v]]))
+          # Leaving out the reference series (REFERENCE_SURVEY) removes the level the grid is
+          # predicted for: predict for the most common remaining series. The index is then on
+          # that series' scale, so only its shape is comparable with the full index.
+          if (anyNA(g[[v]])) {
+            g[[v]][] <- names(which.max(table(m$data[[v]])))
+            ref_moved <- TRUE
+          }
+        }
       }
       idx <- predict_index(m, g, area = grid_cell_area_nmi2, bias_correct = FALSE)
-      list(idx = idx, ok = report_passes(m))
+      list(idx = idx, ok = report_passes(m), ref_moved = ref_moved)
     }, silent = TRUE)
     if (inherits(out, "try-error")) {
       message("Leave-out refit without ", k, " failed: ", conditionMessage(attr(out, "condition")))
-      return(list(id = k, index = NULL, all_ok = NA))
+      return(list(id = k, index = NULL, all_ok = NA, ref_moved = NA))
     }
     idx <- as.data.frame(out$idx)
     idx$removed <- idx$year %in% removed_years
+    idx$ref_moved <- out$ref_moved
     list(id = k, index = dplyr::mutate(idx, id = k, .before = 1), all_ok = out$ok)
   }, future.seed = TRUE)
   index_out <- dplyr::bind_rows(lapply(res, `[[`, "index"))
@@ -710,6 +721,11 @@ report_leave_out <- function(ctx, label, grid, id_col, ids = NULL, n_workers = 7
                    year_max_change = integer())
   }
   influence <- dplyr::left_join(influence, stats_by_id, by = "id")
+  # Without the reference series the refit index has another scale: its level is not comparable.
+  moved <- influence$id %in% if (nrow(index_out) > 0) unique(index_out$id[index_out$ref_moved %in% TRUE]) else character()
+  influence$influence[moved] <- NA_real_
+  influence$max_abs_change[moved] <- NA_real_
+  influence$year_max_change[moved] <- NA
   influence$leverage <- influence$influence / influence$haul_share
   influence <- influence |>
     dplyr::relocate("leverage", .after = "influence") |>
@@ -1115,11 +1131,12 @@ merge_leave_out <- function(a, b, ids) {
 #' @param lo An `sdmTMB_leave_out` object (with `ratio` in `index`).
 #' @return A tibble with `id`, `level_ratio` (geometric mean ratio over all years) and
 #'   `shape_diff`, the geometric mean absolute deviation `exp(mean(abs(d))) - 1` of the
-#'   centred log ratios `d`.
+#'   centred log ratios `d`. `level_ratio` is `NA` for a refit predicted for another series
+#'   because the reference series was left out.
 leave_out_shape_diff <- function(lo) {
   lo$index |>
     dplyr::filter(!is.na(.data$ratio), .data$ratio > 0) |>
-    dplyr::summarise(level_ratio = exp(mean(log(.data$ratio))),
+    dplyr::summarise(level_ratio = if (any(.data$ref_moved %in% TRUE)) NA_real_ else exp(mean(log(.data$ratio))),
                      shape_diff = exp(mean(abs(log(.data$ratio) - mean(log(.data$ratio))))) - 1,
                      .by = "id")
 }

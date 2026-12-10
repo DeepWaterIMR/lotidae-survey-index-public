@@ -1,4 +1,4 @@
 product,formula,hauls,positive,vertices,converged,pdHess,max_gradient,sanity_ok,nll,aic
-Fishable biomass (IID),value ~ 0 + fyear + fgear + fmonth + s(depth),21093,3539,1098,TRUE,TRUE,1.6491186e-6,TRUE,13864.181,27938.361
-Total biomass (smoothed),value ~ 0 + fgear + fmonth + s(depth),21093,4485,1098,TRUE,TRUE,1.2128073e-7,TRUE,15833.805,31757.609
-Total biomass (IID),value ~ 0 + fyear + fgear + fmonth + s(depth),21093,4485,1098,TRUE,TRUE,9.9242696e-7,FALSE,15853.482,31916.964
+Fishable biomass (IID),value ~ 0 + fyear + fsurvey + fmonth + log(distance) + s(depth),21093,3539,1098,TRUE,TRUE,1.3407879e-6,FALSE,13804.467,27826.935
+Total biomass (smoothed),value ~ 0 + fsurvey + fmonth + log(distance) + s(depth),21093,4485,1098,TRUE,TRUE,3.796515e-6,TRUE,15769.479,31636.959
+Total biomass (IID),value ~ 0 + fyear + fsurvey + fmonth + log(distance) + s(depth),21093,4485,1098,TRUE,TRUE,7.6888424e-6,FALSE,15772.146,31762.291

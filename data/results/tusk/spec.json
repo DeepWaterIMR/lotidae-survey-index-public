@@ -4,11 +4,11 @@
     "final": {
       "EFFORT": "offset",
       "MESH_CUTOFF_KM": 20,
-      "TERMS": ["fgear", "fmonth", "s(depth)"],
+      "TERMS": ["fsurvey", "fmonth", "log(distance)", "s(depth)"],
       "FAMILY": "delta_gamma_poisson_link",
       "SPATIAL": "on",
       "SPATIOTEMPORAL": "iid",
-      "ANISOTROPY": true
+      "ANISOTROPY": false
     },
     "effort": "offset",
     "grid_km": 10,

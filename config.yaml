@@ -50,14 +50,14 @@ SPECIES_SETTINGS:
     MESH_CUTOFF_KM: 20                # mesh of the first fits (<sp>-4-fit) and fallback of the selection; = selected mesh
     GRID_KM: 10                       # coarsest grid within 1 % of the 5 km index (grid stage, 2026-11-26)
     SPICT_RECOMMENDED_INDEX: "Fishable biomass (IID)"  # decision 2026-12-04 (user): enough hauls with fishable tusk for the fishable index with a year factor; total presented alongside
-    FINAL_MODEL:                      # specification selected in tusk-5-validate.qmd (Eucleia run 2026-11-25, written by R/validation/sync_final_model.R); used by <sp>-6-report.qmd
+    FINAL_MODEL:                      # specification selected in tusk-5-validate.qmd (Eucleia run 2026-12-09, 100 km kNNDM blocks; written by R/validation/sync_final_model.R); used by <sp>-6-report.qmd
       EFFORT: "offset"                # family stage: density or catch + offset
       MESH_CUTOFF_KM: 20
-      TERMS: ["fgear", "fmonth", "s(depth)"]   # gear type replaced by the trawl model (stage 4)
+      TERMS: ["fsurvey", "fmonth", "log(distance)", "s(depth)"]   # stage 4 from the full model: linear log distance within one SE of the best
       FAMILY: "delta_gamma_poisson_link"  # stage 5
       SPATIAL: "on"
       SPATIOTEMPORAL: "iid"           # IID in both components (rule of 2026-11-27; the selection's parsimony pick was the encounter component only)
-      ANISOTROPY: true                # anisotropic better by more than one SE (stage 3)
+      ANISOTROPY: false               # isotropic (stage 3)
 
 BASE_SIZE: 12
 FIGURES_DIR: "figures"

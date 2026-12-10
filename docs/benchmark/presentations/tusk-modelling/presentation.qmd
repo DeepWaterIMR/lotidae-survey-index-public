@@ -239,7 +239,7 @@ block_km <- regmatches(fold_caption, regexpr("[0-9]+(?= km block)", fold_caption
 :::
 
 ::: {.notes}
-**0:30.** The tusk index uses the same method as ling (previous talks), so the concepts are recapped briefly and the time goes to what differs for tusk: the trawl-model and month terms, anisotropic fields, a collapsed field that fails two sanity checks, and the open choice between the total and fishable index.
+**0:30.** The tusk index uses the same method as ling (previous talks), so the concepts are recapped briefly and the time goes to what differs for tusk: the `r and_list(c(if ("fgear" %in% fm$TERMS) "trawl-model", if ("fsurvey" %in% fm$TERMS) "cruise-series", if ("log(distance)" %in% fm$TERMS) "tow-distance", if (any(grepl("month", fm$TERMS))) "month"))` terms, `r if (isTRUE(fm$ANISOTROPY)) "anisotropic" else "isotropic"` fields, a collapsed field that fails two sanity checks, and the open choice between the total and fishable index.
 :::
 
 ## From hauls to an index: predict density in every cell, then sum {#principle .wide-figure data-section="Model"}
@@ -286,7 +286,7 @@ Density = exp(fixed effects + spatial field + yearly field) · Index~y~ = Σ cel
 ::: {.text-panel}
 - `r family_txt``r if (offset_model) "; catch (kg) with log swept-area offset"`
 - Year factor: each year from its own hauls
-- `r and_list(c(if ("fgear" %in% fm$TERMS) "Trawl model replaces gear type", if (any(grepl("month", fm$TERMS))) paste0("month factor, predicted for ", ref_month)))`
+- `r and_list(c(if ("fgear" %in% fm$TERMS) "Trawl model replaces gear type", if ("fsurvey" %in% fm$TERMS) "cruise series", if ("log(distance)" %in% fm$TERMS) "log tow distance", if (any(grepl("month", fm$TERMS))) paste0("month factor, predicted for ", ref_month)))`
 - Fields `r st_txt`, `r if (isTRUE(fm$ANISOTROPY)) "anisotropic" else "isotropic"`
 :::
 
@@ -485,7 +485,7 @@ Details: `r doc_link("validate")`
 
 :::: {.wide-figure-grid}
 ::: {.text-panel}
-- `r stopifnot(loso_max$series == "CoastalS"); "The Coastal Survey drives the index"`
+- Leaving out `r loso_max$series` changes the index shape most (`r fmt_pct(loso_max$trend)`)
 - Also other surveys contribute as tusk has a more northern distribution than ling
 :::
 
@@ -583,5 +583,5 @@ The slides were made with [Quarto](https://quarto.org/) using [wise-presentation
 :::
 
 ::: {.notes}
-**1:30.** Text for the benchmark report: The survey index of tusk in ICES subareas 1 and 2 comes from a spatiotemporal delta GLMM fitted with sdmTMB to `r n_hauls_txt[1]` bottom-trawl hauls from the IMR surveys, `r n_hauls_txt[2]`–`r n_hauls_txt[3]`: `r family_response_txt`, fixed effects `r terms_plus`, a spatial field and `r st_txt` spatiotemporal fields with anisotropic correlation, predicted on `r grid_km` km cells for `r ref_month` and bias-corrected. The specification was selected by space–time block cross-validation with the one-SE rule. `r if (length(failed_checks)) paste0('The total biomass model fails the sanity checks ', and_list(failed_checks), ' because the ', and_list(collapsed$what), ' collapsed to zero; the fishable model ', if (isTRUE(post_fish$all_ok)) 'passes them' else 'fails them', '. ') else ''`The model reproduced the zero share and mean density of the data; Mohn's ρ is `r mohn[1]` (total) and `r mohn[2]` (fishable)`r if (retro_fail[1] > 0) paste0(', with all ', retro_fail[2], ' peels of the total model failing the sanity checks')`. Leaving out `r loso_max$series` gives a shape difference of `r fmt_pct(loso_max$trend)`; the other series and the sensitivity refits give at most `r fmt_pct(max(c(sort(loso$trend, decreasing = TRUE)[2], sens$trend)))`. The total and fishable indices follow the same trend (r = `r r_fishable`); `r if (is.null(spict_index)) 'which one SPiCT uses is open' else paste0('the ', spict_short, ' index is proposed for SPiCT, as there are enough hauls with fishable tusk to estimate it with the year factor, and the ', setdiff(c('total biomass', 'fishable biomass'), spict_short), ' index is presented alongside it')`. Document versions: model selection `r doc_version("validate")`, report `r doc_version("report")`, summary `r doc_version("summary")`.
+**1:30.** Text for the benchmark report: The survey index of tusk in ICES subareas 1 and 2 comes from a spatiotemporal delta GLMM fitted with sdmTMB to `r n_hauls_txt[1]` bottom-trawl hauls from the IMR surveys, `r n_hauls_txt[2]`–`r n_hauls_txt[3]`: `r family_response_txt`, fixed effects `r terms_plus`, a spatial field and `r st_txt` spatiotemporal fields with `r if (isTRUE(fm$ANISOTROPY)) "anisotropic" else "isotropic"` correlation, predicted on `r grid_km` km cells for `r ref_month` and bias-corrected. The specification was selected by space–time block cross-validation with the one-SE rule. `r if (length(failed_checks)) paste0('The total biomass model fails the sanity checks ', and_list(failed_checks), ' because the ', and_list(collapsed$what), ' collapsed to zero; the fishable model ', if (isTRUE(post_fish$all_ok)) 'passes them' else 'fails them', '. ') else ''`The model reproduced the zero share and mean density of the data; Mohn's ρ is `r mohn[1]` (total) and `r mohn[2]` (fishable)`r if (retro_fail[1] > 0) paste0(', with all ', retro_fail[2], ' peels of the total model failing the sanity checks')`. Leaving out `r loso_max$series` gives a shape difference of `r fmt_pct(loso_max$trend)`; the other series and the sensitivity refits give at most `r fmt_pct(max(c(sort(loso$trend, decreasing = TRUE)[2], sens$trend)))`. The total and fishable indices follow the same trend (r = `r r_fishable`); `r if (is.null(spict_index)) 'which one SPiCT uses is open' else paste0('the ', spict_short, ' index is proposed for SPiCT, as there are enough hauls with fishable tusk to estimate it with the year factor, and the ', setdiff(c('total biomass', 'fishable biomass'), spict_short), ' index is presented alongside it')`. Document versions: model selection `r doc_version("validate")`, report `r doc_version("report")`, summary `r doc_version("summary")`.
 :::
