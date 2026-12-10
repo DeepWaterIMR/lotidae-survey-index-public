@@ -627,6 +627,27 @@ merge_survey_comparisons <- function(comps, surveys) {
 #' @param grid Report grid.
 #' @param n_workers Parallel refits.
 #' @return An `sdmTMB_leave_out` object over the cruise series.
+#' Rescale leave-out indices predicted for another series to the level of the full index
+#'
+#' A refit without the reference series is predicted for another series (`ref_moved`), so its
+#' level is not comparable. Its index and ratio are multiplied by one factor so that the
+#' geometric mean ratio is 1: the plots and the shape difference then show its shape only.
+#'
+#' @param index_out Leave-out index rows with `id`, `est`, `lwr`, `upr`, `ratio` and `ref_moved`.
+#' @return `index_out` with the moved refits rescaled.
+rescale_moved_reference <- function(index_out) {
+  if (!"ref_moved" %in% names(index_out)) return(index_out)
+  index_out |>
+    dplyr::mutate(
+      k = if (any(.data$ref_moved %in% TRUE)) {
+        exp(-mean(log(.data$ratio[!is.na(.data$ratio) & .data$ratio > 0])))
+      } else 1,
+      dplyr::across(dplyr::any_of(c("est", "lwr", "upr", "se_natural", "ratio")), ~ .x * k),
+      dplyr::across(dplyr::any_of("log_est"), ~ .x + log(k)),
+      .by = "id") |>
+    dplyr::select(-"k")
+}
+
 #' Leave-out refits with unused factor levels dropped
 #'
 #' Replaces `sdmTMBexperiments::sdmTMB_leave_out()` for the report. The package refit keeps
@@ -692,7 +713,8 @@ report_leave_out <- function(ctx, label, grid, id_col, ids = NULL, n_workers = 7
     index_out <- index_out |>
       dplyr::left_join(dplyr::select(full, "year", est_full = "est"), by = "year") |>
       dplyr::mutate(ratio = .data$est / .data$est_full) |>
-      dplyr::select(-"est_full")
+      dplyr::select(-"est_full") |>
+      rescale_moved_reference()
   }
   rows_by_year <- table(dat$year)
   id_info <- tibble::tibble(id = as.character(dat[[id_col]]), year = dat$year) |>
