@@ -799,7 +799,7 @@ report_leave_out <- function(ctx, label, grid, id_col, ids = NULL, n_workers = 7
 #'   tow of median length (log(width x median distance), so the index level stays a density),
 #'   and distance enters as a fixed effect: `log(distance)` (catch proportional to distance^b,
 #'   b = 1 being the swept-area offset) or `s(log(distance))` (any shape, shrunk towards the power
-#'   law). Any `s(distance)` of the product is removed. Requires a catch model with an offset.
+#'   law). Any `s(distance)` or `log(distance)` of the product is removed. Requires a catch model with an offset.
 #'   Hold the AIC difference from the product (same catch response), the exponent b per component
 #'   and summed (`power`, for `no-offset-power`), and the refit is saved for the expected-catch
 #'   curve.
@@ -884,7 +884,11 @@ run_report_sensitivity <- function(ctx, grid, variant) {
       d$log_distance <- log(d$distance)
       d$log_width_med <- log(d$swept_area / d$distance * stats::median(d$distance))
       s$offset <- "log_width_med"
-      f <- if (has_distance_smooth(s$formula)) stats::update(s$formula, . ~ . - s(distance)) else s$formula
+      # Remove the product's own distance terms: with log(distance) kept, log_distance would be
+      # collinear with it (no standard errors).
+      f <- s$formula
+      if (has_distance_smooth(f)) f <- stats::update(f, . ~ . - s(distance))
+      if ("log(distance)" %in% attr(stats::terms(f), "term.labels")) f <- stats::update(f, . ~ . - log(distance))
       term <- if (variant == "no-offset-power") "log_distance" else "s(log_distance)"
       s$formula <- stats::as.formula(paste(deparse1(f), "+", term))
       if (variant == "no-offset-power") "Distance as a power, not in the offset" else "Smooth of log distance, not in the offset"
