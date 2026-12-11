@@ -34,3 +34,4 @@ One line per memory file. Read this first; open the files you need. See
 - [public-mirror.md](public-mirror.md) — public GitHub repo = filtered downstream mirror (tools/public-mirror/sync-public.sh); "sync public" workflow, audit, no force-push.
 - [reviewer-size-fishable-2026-12.md](reviewer-size-fishable-2026-12.md) — reviewer follow-up after the tusk talk: size over time (both species); tusk fishable rise 2024–25 vs coastal survey moving to Nov–Dec + month effect.
 - [month-variants-2026-12.md](month-variants-2026-12.md) — tusk month variants vs final model: coastal month factor/day-of-year smooth keep the 2024–25 rise; only no-month lowers it (fishable +1 SE CV, +32 AIC); user kept fmonth 2026-12-09.
+- [validate-v1-approach.md](validate-v1-approach.md) — 2026 benchmark selection preserved at tag validate-v1; why it is replaced by the A/B selection (2026-12-11).
