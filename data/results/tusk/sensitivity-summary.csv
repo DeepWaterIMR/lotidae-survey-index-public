@@ -5,5 +5,7 @@ fishable-threshold,Fishable threshold 43 cm,Fishable biomass (IID),0,FALSE,
 gear-width-door,Cod-trawl width from the door spread,Total biomass (IID),0,FALSE,
 major-series,Major series only,Total biomass (IID),6614,FALSE,
 min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),629,FALSE,
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),0,FALSE,4.7730282e-7
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),0,FALSE,4.0000001
 offset,Density response (as in the model selection),Total biomass (IID),0,FALSE,
 survey-dispersion,Survey-specific dispersion,Total biomass (IID),0,FALSE,-73.543288

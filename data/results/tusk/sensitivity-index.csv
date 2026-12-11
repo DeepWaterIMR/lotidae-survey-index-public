@@ -185,6 +185,68 @@ min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2022,15901013
 min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2023,14403893,11520916,18008303,16.483009,0.11394821,0.1143191
 min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2024,18554134,14711739,23400083,16.736203,0.11839346,0.11880955
 min-distance-0.5,Tow distance at least 0.5 nmi,Total biomass (IID),2025,18516030,14661737,23383545,16.734147,0.11908162,0.11950503
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),1995,4369324.8,3323990.5,5743397.5,15.290119,0.13951402,0.14019566
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),1996,8619593.3,6601611.4,11254432,15.969548,0.13608625,0.13671875
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),1997,8184094.2,6220013.4,10768369,15.917703,0.14001302,0.14070202
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),1998,10374882,7900338.7,13624501,16.154898,0.139024,0.13969847
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),1999,6619999.6,4937083.5,8876575.6,15.705606,0.14965609,0.15049797
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2000,9631254.1,7204532.5,12875375,16.080524,0.14811655,0.14893264
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2001,7475394.2,5616134.1,9950175.3,15.827127,0.14590743,0.14668744
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2002,4044574.9,3047364.8,5368108.9,15.212887,0.14444104,0.1451977
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2003,5588477.6,4127600.6,7566401.2,15.536217,0.15460011,0.15552851
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2004,5739822.6,4285301.7,7688038.3,15.562939,0.14910343,0.14993599
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2005,4050465.4,2934998.2,5589874,15.214342,0.16435248,0.16546862
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2006,8446571.3,6400009.4,11147572,15.949271,0.1415644,0.14227663
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2007,6161048.4,4658931.9,8147472,15.633758,0.14258463,0.14331241
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2008,8605285,6490579.2,11408986,15.967887,0.14389283,0.14464089
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2009,9788010.4,7611744.6,12586490,16.096669,0.12830124,0.12883106
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2010,6705000.4,5101887,8811843.5,15.718364,0.13941231,0.14009245
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2011,7188675.5,5263431.3,9818130.6,15.788017,0.15904567,0.16005678
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2012,10138722,7692375.5,13363062,16.131873,0.14088644,0.14158845
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2013,9223003,6849781.2,12418467,16.037211,0.15178033,0.15265869
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2014,9916080,7756252.1,12677340,16.109668,0.12533824,0.12583211
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2015,11546181,8964095.2,14872029,16.261865,0.12914907,0.12968948
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2016,14594630,11566584,18415396,16.496164,0.11864167,0.11906039
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2017,11886607,9465174.7,14927504,16.290923,0.1162231,0.11661669
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2018,15604517,12663962,19227864,16.563071,0.10653261,0.10683559
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2019,12435547,10088069,15329279,16.33607,0.1067395,0.10704425
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2020,16172340,13211437,19796829,16.598813,0.10317508,0.10345026
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2021,13816584,11241050,16982221,16.44138,0.10525568,0.10554788
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2022,15829193,12875868,19459918,16.577366,0.10535959,0.10565266
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2023,14468261,11665919,17943771,16.487468,0.10984164,0.11017379
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2024,18720827,14990617,23379250,16.745147,0.11337566,0.11374097
+no-offset-power,"Distance as a power, not in the offset",Total biomass (IID),2025,19092212,15265580,23878068,16.764791,0.11412447,0.11449708
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),1995,4369324.8,3323990.5,5743397.5,15.290119,0.13951402,0.14019566
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),1996,8619593.4,6601611.4,11254433,15.969548,0.13608625,0.13671874
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),1997,8184094.2,6220013.4,10768369,15.917703,0.14001302,0.14070202
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),1998,10374882,7900338.8,13624501,16.154898,0.139024,0.13969847
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),1999,6619999.7,4937083.6,8876575.7,15.705606,0.14965609,0.15049797
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2000,9631254.1,7204532.5,12875375,16.080524,0.14811655,0.14893264
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2001,7475394.2,5616134.1,9950175.3,15.827127,0.14590743,0.14668744
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2002,4044574.9,3047364.9,5368108.9,15.212887,0.14444103,0.1451977
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2003,5588477.6,4127600.6,7566401.2,15.536217,0.15460011,0.1555285
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2004,5739822.6,4285301.7,7688038.3,15.562939,0.14910343,0.14993599
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2005,4050465.4,2934998.2,5589874,15.214342,0.16435248,0.16546861
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2006,8446571.3,6400009.5,11147572,15.949271,0.1415644,0.14227662
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2007,6161048.4,4658931.9,8147471.9,15.633758,0.14258463,0.1433124
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2008,8605285,6490579.3,11408986,15.967887,0.14389283,0.14464088
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2009,9788010.5,7611744.6,12586490,16.096669,0.12830124,0.12883106
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2010,6705000.4,5101887,8811843.5,15.718364,0.1394123,0.14009245
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2011,7188675.5,5263431.3,9818130.5,15.788017,0.15904567,0.16005678
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2012,10138722,7692375.5,13363062,16.131873,0.14088644,0.14158845
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2013,9223003.1,6849781.2,12418468,16.037211,0.15178033,0.15265869
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2014,9916080,7756252.1,12677340,16.109668,0.12533824,0.12583211
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2015,11546181,8964095.2,14872029,16.261865,0.12914906,0.12968947
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2016,14594630,11566584,18415396,16.496164,0.11864166,0.11906039
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2017,11886607,9465174.7,14927504,16.290923,0.1162231,0.11661669
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2018,15604517,12663962,19227864,16.563071,0.1065326,0.10683558
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2019,12435547,10088070,15329279,16.33607,0.1067395,0.10704425
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2020,16172340,13211437,19796829,16.598813,0.10317507,0.10345026
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2021,13816584,11241050,16982221,16.44138,0.10525568,0.10554788
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2022,15829193,12875868,19459918,16.577366,0.10535959,0.10565266
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2023,14468261,11665919,17943771,16.487468,0.10984164,0.11017379
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2024,18720827,14990617,23379250,16.745147,0.11337566,0.11374097
+no-offset-smooth,"Smooth of log distance, not in the offset",Total biomass (IID),2025,19092212,15265581,23878067,16.764791,0.11412447,0.11449708
 offset,Density response (as in the model selection),Total biomass (IID),1995,4366450.4,3321902,5739449.6,15.289461,0.13949895,0.14018037
 offset,Density response (as in the model selection),Total biomass (IID),1996,8662639.8,6627446.8,11322811,15.97453,0.1366351,0.13727531
 offset,Density response (as in the model selection),Total biomass (IID),1997,8266718.9,6272631,10894733,15.927748,0.14084024,0.14154156
